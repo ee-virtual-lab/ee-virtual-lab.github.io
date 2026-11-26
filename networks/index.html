@@ -1,0 +1,2638 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>html,body{margin:0}</style>
+<title>بورد مختبر الشبكات</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+/* Layout: the physical lab board as the main workspace, experiment guide + readings in a side column */
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --ink:#1b2130; --muted:#5f6b7a; --line:#d6dce4;
+  --accent:#4b3a9a; --accent-ink:#ffffff; --chip:#f0eefa;
+  --ok:#1d8a4e; --ok-soft:#e3f4ea; --danger:#c8102e; --danger-soft:#fde8eb; --warn:#9a5d00; --ph-t:#1e66d0;
+  --f-ui:'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  --f-mono:'Share Tech Mono', ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#12151c; --surface:#1b2029; --ink:#e7ebf2; --muted:#9aa5b5; --line:#2c3442;
+  --accent:#a99bf0; --accent-ink:#15121f; --chip:#262238;
+  --ok:#4fc787; --ok-soft:#173326; --danger:#ff5a6e; --danger-soft:#3a1820; --warn:#f0b04a; --ph-t:#6ea8ff; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#12151c; --surface:#1b2029; --ink:#e7ebf2; --muted:#9aa5b5; --line:#2c3442;
+  --accent:#a99bf0; --accent-ink:#15121f; --chip:#262238;
+  --ok:#4fc787; --ok-soft:#173326; --danger:#ff5a6e; --danger-soft:#3a1820; --warn:#f0b04a; --ph-t:#6ea8ff; color-scheme:dark }
+
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.6}
+.page{padding-block:20px 40px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));max-width:1600px;margin:0 auto;display:grid;gap:14px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.top h1{margin:0;font-size:1.55rem;font-weight:700;text-wrap:balance}
+.top p{margin:2px 0 0;color:var(--muted);max-width:65ch}
+.status{font-weight:600;font-size:.9rem;padding:6px 14px;border-radius:999px;background:var(--chip);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.status.on{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.status.trip{background:var(--danger-soft);color:var(--danger);border-color:transparent}
+
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.swatches{display:flex;gap:6px;align-items:center}
+.swatches span{font-size:.85rem;color:var(--muted);margin-inline-end:4px}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--surface);outline:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-checked="true"]{outline:3px solid var(--accent)}
+.hint{color:var(--muted);font-size:.85rem;flex:1 1 260px;min-width:0}
+button{font-family:inherit;font-size:.9rem;font-weight:600;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:6px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,.sw:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:14px;align-items:start}
+@media (max-width:1150px){.app{grid-template-columns:minmax(0,1fr)}}
+.board-col{position:relative;min-width:0}
+.board-wrap{overflow-x:auto;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.board-wrap svg{display:block;width:100%;min-width:1000px;height:auto;user-select:none;-webkit-user-select:none}
+.legend{color:var(--muted);font-size:.85rem;margin:8px 2px 0}
+
+.fault{position:absolute;top:14px;inset-inline:14px;background:var(--danger-soft);color:var(--ink);border:2px solid var(--danger);border-radius:10px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.fault strong{color:var(--danger);font-size:1rem}
+.fault p{margin:0;flex:1 1 300px;min-width:0}
+
+.zoom{position:fixed;inset:0;z-index:20;background:rgba(12,15,22,.5);display:grid;place-items:center;padding-block:max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-bottom, 0px));padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.zoom-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;width:min(400px,100%);display:grid;gap:12px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.zoom-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.zoom-head h2{margin:0;font-size:1.1rem}
+.zoom-head p{margin:0;color:var(--muted);font-size:.88rem}
+#zoom-svg{display:block;width:100%;height:auto;max-height:48vh;background:#fcfdfe;border-radius:10px;border:1px solid var(--line)}
+#zoom-svg text{font-family:Arial, 'Helvetica Neue', sans-serif}
+.zoom-read{font-family:var(--f-mono);font-size:2rem;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums}
+.zoom-read small{display:block;font-size:.95rem;color:var(--muted);margin-top:4px}
+.zoom-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+.zoom-ctl span{font-size:.85rem;color:var(--muted);margin-inline-end:2px}
+.zoom-ctl button{padding:4px 12px;font-size:.88rem;border-radius:8px;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.board-wrap{touch-action:pan-x pan-y}
+.board-wrap.zoomed{max-height:78vh;overflow:auto}
+.board-wrap.can-pan #board{cursor:grab}
+.board-wrap.panning #board,.board-wrap.panning #board *{cursor:grabbing!important}
+.board-col:fullscreen,.board-col.full{background:var(--bg);display:flex;flex-direction:column;gap:8px;padding:8px}
+.board-col.full{position:fixed;inset:0;z-index:25;padding-block:max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-bottom, 0px));padding-left:max(8px, env(safe-area-inset-left, 0px));padding-right:max(8px, env(safe-area-inset-right, 0px))}
+.board-col:fullscreen .board-wrap,.board-col.full .board-wrap{flex:1;min-height:0;max-height:none;overflow:auto}
+.board-col:fullscreen .legend,.board-col.full .legend{display:none}
+.board-col:fullscreen .zoom-ctl,.board-col.full .zoom-ctl{margin-bottom:0}
+#full-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.check{margin-top:10px;background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px}
+.check.ok{border-color:var(--ok)} .check.ok strong{color:var(--ok)}
+.check.bad{border-color:var(--danger)} .check.bad strong{color:var(--danger)}
+.check-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.check ul{margin:0;padding-inline-start:20px;display:grid;gap:4px}
+.check-next{margin:0;padding:8px 10px;border-radius:8px;background:var(--chip);font-size:.92rem}
+.save-row{display:flex;gap:8px;flex-wrap:wrap}
+.save-row input{flex:1 1 160px}
+input[type=text]{font-family:inherit;font-size:.95rem;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-width:0}
+input[type=text]:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.saves{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.saves li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.saves li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.saves small{color:var(--muted);display:block;font-size:.78rem}
+.saves button{padding:3px 10px;font-size:.82rem}
+.saves .danger{border-color:var(--danger);color:var(--danger);background:transparent}
+.report{position:fixed;inset:0;z-index:30;background:rgba(12,15,22,.55);overflow:auto;padding-block:max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-bottom, 0px));padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.report-card{max-width:880px;margin:0 auto;background:var(--surface);border-radius:14px;border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.report-bar{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--line);border-radius:14px 14px 0 0}
+.rep-hint{margin:12px 22px 0;color:var(--muted);font-size:.86rem}
+.report-body{padding:14px 22px 26px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.report-body > *, .report-body section{min-width:0}
+.report{overflow-x:hidden}
+.report-body h2{margin:0;font-size:1.3rem;text-wrap:balance}
+.report-body h3{margin:0 0 6px;font-size:1rem;color:var(--accent)}
+.report-body p{margin:0}
+.rep-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;padding:12px;border-radius:10px;background:var(--chip)}
+.rep-meta label{display:grid;gap:4px;color:var(--muted)}
+.rep-meta span{color:var(--ink);font-weight:600;padding-top:6px}
+.rep-steps{margin:0;padding-inline-start:22px;display:grid;gap:4px}
+.rep-steps li.ok{color:var(--ink)} .rep-steps li:not(.ok){color:var(--muted)}
+.rep-figs{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.rep-figs figure{margin:0;flex:1 1 260px;max-width:380px;display:grid;gap:4px}
+.rep-figs svg{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.rep-figs figcaption{font-size:.82rem;color:var(--muted)}
+.rep-qa{display:grid;gap:12px}
+.rep-qa b{display:block;margin-bottom:2px}
+.soc{display:flex;align-items:center;gap:10px;font-size:.88rem;color:var(--muted)}
+.soc-bar{flex:1;height:12px;border-radius:6px;background:var(--chip);border:1px solid var(--line);overflow:hidden}
+.soc-bar span{display:block;height:100%;background:var(--ok);transition:width .3s}
+.soc b{font-family:var(--f-mono);color:var(--ink);min-width:3.2em;text-align:end}
+#ren-table td:first-child{font-family:var(--f-ui);text-align:start}
+.ren-help summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.ren-help ol{margin:6px 0 0;padding-inline-start:20px;display:grid;gap:4px;font-size:.88rem;color:var(--muted)}
+.guide-card{max-width:720px}
+.guide-lead{font-size:1.02rem}
+.guide-steps,.guide-notes{margin:0;padding-inline-start:22px;display:grid;gap:8px}
+.guide-steps li::marker{color:var(--accent);font-weight:700}
+.guide-foot{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line);padding-top:12px}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.side{display:grid;gap:14px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:10px;min-width:0}
+.card h2{margin:0;font-size:1.05rem}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.card-head div{display:flex;gap:6px}
+label{font-weight:600;font-size:.85rem;color:var(--muted)}
+select{font-family:inherit;font-size:1rem;font-weight:600;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
+.goal{margin:0;color:var(--ink)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:st}
+.steps li{counter-increment:st;display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;padding:8px 10px;border-radius:8px;border:1px solid var(--line);color:var(--muted);font-size:.92rem}
+.steps li::before{content:counter(st);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);font-weight:700;font-size:.8rem}
+.steps li.cur{color:var(--ink);border-color:var(--accent);background:var(--chip)}
+.steps li.cur::before{border-color:var(--accent);color:var(--accent)}
+.steps li.ok{color:var(--ink)}
+.steps li.ok::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#fff}
+.progress{font-size:.85rem;color:var(--muted)}
+.done{background:var(--ok-soft);border-radius:8px;padding:10px 12px;font-size:.92rem}
+.done strong{color:var(--ok);display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.85rem;font-variant-numeric:tabular-nums}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+td{font-family:var(--f-mono);font-size:.9rem}
+th.grp{font-size:.8rem;border-bottom:2px solid var(--line)}
+th.calc,td.calc{background:var(--chip)}
+.empty{color:var(--muted);font-size:.85rem;margin:0}
+.readings{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.rd{display:flex;justify-content:space-between;align-items:baseline;gap:6px;border:1px solid var(--line);border-radius:8px;padding:5px 9px;min-width:0}
+.rd span{font-size:.78rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rd b{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rd.live{border-color:var(--accent)}
+.rd.live b{color:var(--accent)}
+#phasor{width:100%;max-width:300px;height:auto;margin:0 auto;display:block}
+#phasor text{font-family:var(--f-mono);font-size:12px;font-weight:700}
+.ph-grid{fill:none;stroke:var(--line);stroke-width:1}
+.ph{stroke-width:3;stroke-linecap:round}
+.ph.r{stroke:var(--danger)} .ph.s{stroke:var(--warn)} .ph.t{stroke:var(--ph-t)} .ph.n{stroke:var(--accent);stroke-dasharray:6 4}
+.phf.r{fill:var(--danger)} .phf.s{fill:var(--warn)} .phf.t{fill:var(--ph-t)} .phf.n{fill:var(--accent)} .phf.m{fill:var(--muted)}
+.clock{font-family:var(--f-mono);font-size:1.7rem;font-variant-numeric:tabular-nums;color:var(--accent)}
+#curve{width:100%;height:auto;display:block}
+#curve text{font-family:var(--f-mono);font-size:9px;fill:var(--muted)}
+.cv-grid{stroke:var(--line);stroke-width:1}
+.cv{fill:none;stroke-width:2.4;stroke-linejoin:round}
+.cv.c0{stroke:var(--danger)} .cv.c1{stroke:var(--ph-t)} .cv.c2{stroke:var(--warn)} .cv.cc{stroke:var(--accent);stroke-dasharray:6 4}
+.curve-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--muted)}
+.curve-legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-inline-end:5px;vertical-align:middle;background:currentColor}
+.lg0{color:var(--danger)} .lg1{color:var(--ph-t)} .lg2{color:var(--warn)} .lgc{color:var(--accent)}
+#curve-calc td:first-child{font-family:var(--f-ui)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.sync-box{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#synchroscope{width:120px;flex:none}
+#synchroscope .sc-face{fill:var(--chip);stroke:var(--line);stroke-width:2}
+#synchroscope .sc-ok{fill:none;stroke:var(--ok);stroke-width:7}
+#synchroscope .sc-ptr{stroke:var(--accent);stroke-width:4;stroke-linecap:round;transition:transform .1s linear}
+#synchroscope .sc-ptr.dim{stroke:var(--line)}
+#synchroscope text{font-size:9px;fill:var(--muted);font-family:var(--f-mono)}
+.sync-cond{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.88rem;flex:1 1 170px;min-width:0}
+.sync-cond li{display:flex;justify-content:space-between;gap:8px}
+.sync-cond li::before{content:"–";width:1.1em;flex:none;color:var(--muted)}
+.sync-cond li.ok::before{content:"✓";color:var(--ok)}
+.sync-cond li.bad::before{content:"✗";color:var(--danger)}
+.sync-cond li span{flex:1}
+.sync-cond b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+.calc-list{margin:0;padding-inline-start:18px;display:grid;gap:4px;font-size:.88rem}
+.calc-list b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.ph-note{margin:0;font-size:.88rem;color:var(--muted)}
+.ph-note b{color:var(--ink);font-family:var(--f-mono)}
+.discuss{display:grid;gap:6px;margin-top:10px}
+.discuss h3{margin:0;font-size:.95rem;color:var(--ink)}
+.discuss details{background:var(--surface);border-radius:6px;padding:6px 10px}
+.discuss summary{cursor:pointer;font-weight:600}
+.discuss details p{margin:6px 0 0}
+.help{margin:0;padding-inline-start:18px;color:var(--muted);font-size:.88rem;display:grid;gap:4px}
+
+/* SVG board (physical object: fixed light panel in both themes) */
+#board text{font-family:Arial, 'Helvetica Neue', sans-serif}
+.b-title{font-size:36px;font-weight:700;fill:#4a3a9b}
+.b-head{font-size:13px;font-weight:700;fill:#22252b}
+.b-lbl{font-size:12px;font-weight:700;fill:#22252b}
+.b-tiny{font-size:6.5px;font-weight:700;fill:#22252b}
+.b-tag{font-size:8px;font-weight:700;fill:#8a93a0}
+.b-mono{font-family:'Share Tech Mono', Consolas, monospace!important}
+.clickable{cursor:pointer}
+.clickable:focus{outline:none}
+.clickable:focus-visible .focus-ring{stroke:#4b3a9a;stroke-width:3}
+.term{cursor:crosshair;touch-action:none}
+.term .ring{transition:stroke .15s}
+.term:hover .ring{stroke:#ffb703;stroke-width:3}
+.term.src .ring{stroke:#ffb703;stroke-width:3.5}
+.dead{cursor:not-allowed}
+.wire-shadow{fill:none;stroke:rgba(0,0,0,.28);stroke-width:6;stroke-linecap:round}
+.wire-core{fill:none;stroke-width:3.6;stroke-linecap:round;transition:stroke-width .12s}
+.wire:hover .wire-core{stroke-width:5}
+.wire-sel{fill:none;stroke:#fff;stroke-width:1.6;stroke-dasharray:6 5;stroke-linecap:round;animation:march .8s linear infinite}
+@keyframes march{to{stroke-dashoffset:-11}}
+.wire-hit{fill:none;stroke:transparent;stroke-width:15;pointer-events:stroke;cursor:pointer}
+.plug{stroke:rgba(0,0,0,.4);stroke-width:1}
+.meter{cursor:zoom-in}
+.meter:hover{filter:brightness(1.06)}
+.meter:focus{outline:none}
+.meter:focus-visible > :first-child{stroke:#4b3a9a;stroke-width:2.5}
+.wire.bad .wire-core{stroke:#ff1f3d!important;animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.3}}
+.halo{paint-order:stroke;stroke:#fcfdfe;stroke-width:2.6px;stroke-linejoin:round}
+#board.ghost .wire{opacity:.28;transition:opacity .15s}
+#board.ghost .wire:hover{opacity:1}
+.temp{fill:none;stroke-width:3.4;stroke-dasharray:7 5;stroke-linecap:round;opacity:.8}
+.sym{fill:none;stroke:#1d1f23;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s}
+.sym.live{stroke:#e8590c}
+.needle{transition:transform .7s cubic-bezier(.3,1.35,.5,1)}
+.knob-ptr{transition:transform .2s}
+.lev{transition:transform .2s}
+.glowlamp{transition:opacity .2s}
+.blade{transition:transform .25s}
+.rotor{transform-box:fill-box;transform-origin:center}
+.rotor.fwd{animation:spin 1.1s linear infinite}
+.rotor.rev{animation:spin 1.1s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.needle,.knob-ptr,.lev,.glowlamp,.blade{transition:none}.wire-sel,.rotor.fwd,.rotor.rev{animation:none}}
+/* guide + report windows: fixed-height card, the text scrolls inside with a visible scrollbar */
+.report{display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+.report-card{width:min(880px,100%);max-height:100%;display:flex;flex-direction:column;margin:0;overflow:hidden}
+.report-card.guide-card{width:min(720px,100%)}
+.report-bar{position:static;flex:none}
+.rep-hint{flex:none}
+.report-body{flex:1 1 auto;min-height:0;overflow-y:scroll;overscroll-behavior:contain;scrollbar-width:auto;scrollbar-color:var(--muted) var(--chip)}
+.report-body::-webkit-scrollbar{width:12px}
+.report-body::-webkit-scrollbar-track{background:var(--chip);border-radius:6px}
+.report-body::-webkit-scrollbar-thumb{background:var(--muted);border-radius:6px;border:2px solid var(--chip)}
+</style>
+</head>
+<body>
+<div class="page" dir="rtl" lang="ar">
+  <header class="top">
+    <div>
+      <h1>بورد مختبر الشبكات</h1>
+      <p>نسخة تفاعلية من لوحة Electric Power System Lab: اربط الأسلاك، شغّل المصدر، واقرأ المقاييس بدون أي خطر.</p>
+    </div>
+    <div class="top-actions">
+      <a class="home-link" href="../" style="text-decoration:none;font-weight:600;font-size:.9rem;padding:6px 14px;border-radius:8px;border:1px solid var(--line);color:var(--accent);background:var(--surface)">⌂ كل المختبرات</a>
+      <button id="guide-btn" class="ghost">دليل الاستخدام</button>
+      <span class="status" id="status" role="status">المصدر مطفأ</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="swatches" role="radiogroup" aria-label="لون السلك" id="swatches"><span>لون السلك</span></div>
+    <button id="del-wire" disabled>حذف السلك المحدد</button>
+    <button id="clear-wires" class="ghost">إزالة كل الأسلاك</button>
+    <button id="undo-btn" class="ghost" disabled title="Ctrl+Z">تراجع</button>
+    <button id="ghost-wires" class="ghost" aria-pressed="false">أسلاك شفافة</button>
+    <button id="check-btn">افحص ربطي</button>
+    <span class="hint">اسحب من نقطة توصيل إلى أخرى لربط سلك، أو اضغط النقطتين واحدة بعد الأخرى. اضغط على السلك لتحديده.</span>
+  </div>
+
+  <main class="app">
+    <section class="board-col">
+      <div class="zoom-ctl" role="toolbar" aria-label="حجم اللوحة">
+        <span>حجم اللوحة</span>
+        <button id="zoom-in" title="تكبير">+ تكبير</button>
+        <button id="zoom-out" title="تصغير">− تصغير</button>
+        <button id="zoom-reset" title="إرجاع اللوحة لحجمها الأصلي" disabled>⟲ الحجم الأصلي</button>
+        <button id="full-btn" title="كامل الشاشة">⛶ كامل الشاشة</button>
+      </div>
+      <div class="board-wrap" dir="ltr">
+        <svg id="board" viewBox="118 160 1126 772" role="application" aria-label="لوحة مختبر أنظمة القدرة"></svg>
+      </div>
+      <div class="fault" id="fault" hidden role="alert">
+        <strong>فصل القاطع</strong>
+        <p id="fault-msg"></p>
+        <button id="fault-ok">فهمت</button>
+      </div>
+      <div class="zoom" id="zoom" hidden>
+        <div class="zoom-card" role="dialog" aria-modal="true" aria-labelledby="zoom-title">
+          <div class="zoom-head">
+            <div><h2 id="zoom-title"></h2><p id="zoom-sub"></p></div>
+            <button id="zoom-close" class="ghost">إغلاق</button>
+          </div>
+          <svg id="zoom-svg" role="img" aria-label="المقياس مكبّراً" dir="ltr" style="direction:ltr"></svg>
+          <div class="zoom-read" id="zoom-read" dir="ltr"></div>
+        </div>
+      </div>
+      <div class="check" id="check-box" hidden role="status">
+        <div class="check-head"><strong id="check-title"></strong><button id="check-close" class="ghost">إغلاق</button></div>
+        <ul id="check-list"></ul>
+        <p class="check-next" id="check-next"></p>
+      </div>
+      <p class="legend">للتكبير: أزرار «حجم اللوحة» فوق اللوحة، أو بإصبعين على الموبايل، أو Ctrl مع عجلة الماوس. بعد التكبير اسحب أي مكان فارغ في اللوحة بالماوس لتحريكها. المصدر: 380 V بين الأطوار و 220 V بين الطور والمحايد، 50 Hz. القاطع (أعلى اليسار) يفصل عند تيار أكبر من 10 A. اضغط على أي مقياس لعرضه مكبّراً بدون الأسلاك. السلكتر يزيد قيمة الحمل بالضغط، والزر الأيمن للماوس ينقصها. المفتاح الدوّار في لوحة التزامن يغلق ويفتح مفتاح الربط. المولد يُشغَّل من بطاقة «تحكم المولد» (في الوضع الحر وتجربة التزامن). قسم الطاقة المتجددة يُشغَّل من بطاقة «الطاقة المتجددة» في الوضع الحر.</p>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <label for="exp-select">التجربة</label>
+        <select id="exp-select" autocomplete="off"></select>
+        <p class="goal" id="exp-goal"></p>
+        <div class="progress" id="exp-progress"></div>
+        <ol class="steps" id="exp-steps"></ol>
+        <div class="done" id="exp-done" hidden></div>
+        <div class="row" id="exp-actions">
+          <button id="exp-report">تقرير التجربة</button>
+          <button id="exp-reset" class="ghost">إعادة التجربة</button>
+          <button id="exp-solve" class="ghost">عرض الحل</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>قراءات المقاييس</h2>
+        <div class="readings" id="readings" dir="ltr"></div>
+      </section>
+
+      <section class="card" id="clock-card" hidden>
+        <div class="card-head"><h2>ساعة التجربة</h2><span class="clock" id="clock-time" dir="ltr">00:00</span></div>
+        <p class="ph-note" id="clock-msg"></p>
+        <div class="row">
+          <button id="clock-start">ابدأ المؤقت</button>
+          <button id="clock-undo" class="ghost">تراجع عن آخر قراءة</button>
+        </div>
+        <div class="row" style="align-items:center">
+          <label for="clock-speed">سرعة الوقت</label>
+          <select id="clock-speed" style="width:auto">
+            <option value="1">حقيقية ×1</option>
+            <option value="30">×30</option>
+            <option value="60" selected>×60 (دقيقة بكل ثانية)</option>
+          </select>
+        </div>
+        <p class="ph-note">قراءة K.W.H قبل التشغيل: <b id="clock-kwh0">—</b></p>
+      </section>
+
+      <section class="card" id="gen-card" hidden>
+        <div class="card-head"><h2>تحكم المولد</h2><button id="gen-run">تشغيل المولد</button></div>
+        <label for="gen-f">سرعة التوربين (التردد): <b id="gen-f-val" dir="ltr"></b></label>
+        <input type="range" id="gen-f" min="47" max="53" step="0.05" value="49.2">
+        <label for="gen-v">تيار الإثارة (جهد طور المولد): <b id="gen-v-val" dir="ltr"></b></label>
+        <input type="range" id="gen-v" min="150" max="260" step="1" value="200">
+        <div class="sync-box">
+          <svg id="synchroscope" viewBox="0 0 120 120" role="img" aria-label="مقياس التزامن: زاوية الطور بين المولد والشبكة"></svg>
+          <ul class="sync-cond" id="sync-cond"></ul>
+        </div>
+        <p class="ph-note" id="gen-msg"></p>
+      </section>
+
+      <section class="card" id="ren-card" hidden>
+        <div class="card-head"><h2>الطاقة المتجددة</h2><button id="inv-run">تشغيل العاكس</button></div>
+        <label for="ren-g">شدة الإشعاع الشمسي: <b id="ren-g-val" dir="ltr"></b></label>
+        <input type="range" id="ren-g" min="0" max="1000" step="10" value="600">
+        <div class="soc"><span>شحن البطارية</span><div class="soc-bar"><span id="soc-fill"></span></div><b id="soc-val" dir="ltr"></b></div>
+        <div class="table-wrap"><table id="ren-table"></table></div>
+        <div class="row" style="align-items:center">
+          <label for="ren-speed">سرعة الوقت</label>
+          <select id="ren-speed" style="width:auto"><option value="1">حقيقية ×1</option><option value="60" selected>×60</option><option value="600">×600</option></select>
+        </div>
+        <p class="ph-note" id="ren-msg"></p>
+        <details class="ren-help">
+          <summary>طريقة التشغيل</summary>
+          <ol>
+            <li>صل طرفي اللوح الشمسي تحت اللوح (+ و −) إلى طرفي 12v أعلى صندوق Renewable energy: الأحمر مع الأحمر والأسود مع الأسود.</li>
+            <li>حرّك شدة الإشعاع، ولاحظ أميتر اللوح (بجانب اللوح الشمسي) وضوء الشحن الأخضر على الشاحن (Controller) وزيادة شحن البطارية.</li>
+            <li>اضغط «تشغيل العاكس» فيظهر 220 V متناوب على طرفي 220v output (الأحمر L والأسود N) ويضيء ضوء العاكس.</li>
+            <li>صل حملاً بين طرفي المخرج، مثلاً W1 ثم A1 ثم R1، ولاحظ القدرة المسحوبة وتفريغ البطارية. أقصى قدرة للعاكس 300 W.</li>
+          </ol>
+        </details>
+      </section>
+
+      <section class="card" id="curve-card" hidden>
+        <h2>منحنى الحمل</h2>
+        <svg id="curve" viewBox="0 0 330 210" role="img" aria-label="منحنى الحمل للحالات الثلاث والمنحنى الشامل" dir="ltr"></svg>
+        <div class="curve-legend" id="curve-legend"></div>
+        <div class="table-wrap"><table id="curve-calc"></table></div>
+        <p class="ph-note" id="curve-div"></p>
+      </section>
+
+      <section class="card" id="phasor-card" hidden>
+        <h2 id="phasor-title">الرسم الاتجاهي للتيارات</h2>
+        <svg id="phasor" viewBox="0 0 260 250" role="img" aria-label="الرسم الاتجاهي لتيارات الأطوار وتيار التعادل"></svg>
+        <p class="ph-note" id="phasor-note"></p>
+      </section>
+
+      <section class="card" id="log-card">
+        <div class="card-head">
+          <h2>جدول القراءات</h2>
+          <div><button id="log-add">سجّل القراءات</button><button id="log-clear" class="ghost">مسح</button></div>
+        </div>
+        <div class="table-wrap" dir="ltr">
+          <table>
+            <caption id="log-note" style="caption-side:bottom;font-size:.78rem;color:var(--muted);padding-top:6px;text-align:start" dir="rtl">Vph تؤخذ من شاشات R و S و T أعلى اللوحة.</caption>
+            <thead id="log-head"></thead>
+            <tbody id="log-body"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="log-empty">اضغط «سجّل القراءات» بعد كل تغيير لتبني جدول نتائج التجربة.</p>
+      </section>
+
+      <section class="card">
+        <h2>دوائري المحفوظة</h2>
+        <div class="save-row">
+          <input type="text" id="save-name" placeholder="اسم الدائرة، مثل: نجمة متزنة" aria-label="اسم الدائرة">
+          <button id="save-btn">حفظ الدائرة</button>
+        </div>
+        <ul class="saves" id="saves-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2>طريقة الاستخدام</h2>
+        <ul class="help">
+          <li>النقاط الحمراء والسوداء والزرقاء والخضراء هي نقاط التوصيل، مثل البلكات على اللوحة الحقيقية.</li>
+          <li>القاطع الرئيسي أعلى اليسار: اضغطه للتشغيل أو الإطفاء.</li>
+          <li>الأميتر يُربط على التوالي، والفولتميتر على التوازي. الربط الخاطئ يفصل القاطع ويشرح السبب.</li>
+          <li>اسم كل مقياس (V1، A1، W1...) مكتوب بالرمادي فوقه، وقراءته واضحة في بطاقة «قراءات المقاييس».</li>
+          <li>زر Delete يحذف السلك المحدد، وزر Esc يلغي سلكاً قيد الربط.</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <div class="report" id="guide" hidden>
+    <div class="report-card guide-card" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <div class="report-bar">
+        <b id="guide-title">دليل الاستخدام</b>
+        <button id="guide-close">ابدأ</button>
+      </div>
+      <div class="report-body">
+        <p class="guide-lead">هذا البرنامج يحاكي بورد مختبر الشبكات. تكدر تربط بيه الدوائر وتسوي تجارب المختبر من البيت، بأمان وبدون أي خطر. يشتغل على الحاسبة والموبايل، والأفضل على الحاسبة.</p>
+        <section>
+          <h3>طريقة الاستخدام</h3>
+          <ol class="guide-steps">
+            <li><b>اختار التجربة</b> من القائمة بالجانب (تجارب 4 إلى 12 حسب الدليل)، ودائرتها تنرسم على البورد.</li>
+            <li><b>ارفع القاطع الرئيسي</b> أعلى يسار البورد لتشغيل المصدر.</li>
+            <li><b>اتبع الخطوات</b> المكتوبة بالجانب. كل خطوة صحيحة تتأشّر بعلامة ✓.</li>
+            <li>غيّر قيم الأحمال بالضغط على <b>السلكتر</b> (0 إلى 7). الزر الأيمن للماوس ينقّص القيمة.</li>
+            <li>اضغط <b>«سجّل القراءات»</b> حتى تنضاف القراءات لجدول التجربة.</li>
+            <li>بالنهاية اضغط <b>«تقرير التجربة»</b>، اكتب اسمك وشعبتك، واضغط <b>«نسخ التقرير»</b> وأرسله.</li>
+          </ol>
+        </section>
+        <section>
+          <h3>ملاحظات مهمة</h3>
+          <ul class="guide-notes">
+            <li><b>ربط الأسلاك:</b> اسحب من نقطة توصيل لنقطة ثانية. حتى تحذف سلك، اضغط عليه ثم «حذف السلك المحدد»، وزر «تراجع» يرجّع آخر تغيير.</li>
+            <li><b>«افحص ربطي»:</b> يكشف الأخطاء قبل التشغيل، والأسلاك الغلط تومض بالأحمر.</li>
+            <li><b>الربط الغلط:</b> إذا ربطت غلط القاطع يفصل ويوضح السبب. جرّب وتعلّم بدون خوف.</li>
+            <li><b>الشاشات الصغيرة:</b> اضغط على أي مقياس حتى تشوفه مكبّر.</li>
+            <li><b>حجم البورد:</b> أزرار «حجم اللوحة» تكبّر البورد أو تعرضه بكامل الشاشة. وبعد التكبير اسحبه بالماوس حتى تحركه، أو بإصبعين على الموبايل.</li>
+            <li><b>«الوضع الحر»:</b> تكدر تربط أي دائرة تريدها فيه، وتشغّل المولد والطاقة الشمسية.</li>
+            <li><b>حفظ الشغل:</b> قراءاتك ودوائرك المحفوظة تبقى على نفس الجهاز ونفس المتصفح بس.</li>
+          </ul>
+        </section>
+        <p class="guide-foot">تكدر ترجع لهذا الدليل بأي وقت من زر «دليل الاستخدام» أعلى الصفحة. بالتوفيق.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="report" id="report" hidden>
+    <div class="report-card" role="dialog" aria-modal="true" aria-label="تقرير التجربة">
+      <div class="report-bar">
+        <b>تقرير التجربة</b>
+        <div class="row"><button id="rep-copy">نسخ التقرير</button><button id="rep-close" class="ghost">إغلاق</button></div>
+      </div>
+      <p class="rep-hint">اكتب اسمك، ثم انسخ التقرير والصقه في رسالة أو ملف، أو التقط صورة للشاشة.</p>
+      <div class="report-body" id="rep-body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('board');
+
+/* ---------- electrical constants ---------- */
+const OMEGA = 2 * Math.PI * 50;
+const RINT = 0.05, GA = 100, GV = 1e-6, GLEAK = 1e-9, BREAKER = 10;
+const GLAMP = 1 / 1936;            // 220 V / 25 W indicator lamp
+
+/* ---------- complex arithmetic ---------- */
+const cx = (re, im = 0) => ({ re, im });
+const cadd = (a, b) => cx(a.re + b.re, a.im + b.im);
+const csub = (a, b) => cx(a.re - b.re, a.im - b.im);
+const cmul = (a, b) => cx(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
+const cdiv = (a, b) => { const d = b.re * b.re + b.im * b.im; return cx((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d); };
+const cabs = a => Math.hypot(a.re, a.im);
+const conj = a => cx(a.re, -a.im);
+const polar = (m, deg) => cx(m * Math.cos(deg * Math.PI / 180), m * Math.sin(deg * Math.PI / 180));
+const inv = z => cdiv(cx(1), z);
+const EMF = { R: polar(220, 0), S: polar(220, -120), T: polar(220, 120) };
+
+/* ---------- loads ---------- */
+const LOAD_TYPES = {
+  // 880 / n Ω: each selector step adds 0.25 A at 220 V
+  res: { vals: [null, 880, 440, 880 / 3, 220, 176, 880 / 6, 880 / 7], fmt: v => Math.round(v) + ' Ω', y: v => cx(1 / v) },
+  ind: { vals: [null, 3.0, 2.0, 1.5, 1.0, 0.8, 0.6, 0.5], fmt: v => v.toFixed(1) + ' H', y: v => inv(cx(8, OMEGA * v)) },
+  cap: { vals: [null, 3.38, 5.07, 6.75, 10.1, 12.7, 16.9, 20.2], fmt: v => v + ' µF', y: v => cx(0, OMEGA * v * 1e-6) }
+};
+const ROWS = { res: [283, 335, 388], ind: [481, 531, 581], cap: [655, 707, 759] };
+const PREFIX = { res: 'R', ind: 'L', cap: 'C' };
+const LOADS = [];
+['res', 'ind', 'cap'].forEach(t => ROWS[t].forEach((yc, i) => LOADS.push({ id: PREFIX[t] + (i + 1), type: t, phase: 'RST'[i], yc })));
+
+const COLORS = { red: '#d0202f', black: '#1c1d21', blue: '#1e66d0', yellow: '#e2b000', green: '#23905a' };
+const COLOR_NAMES = { red: 'أحمر', black: 'أسود', blue: 'أزرق', yellow: 'أصفر', green: 'أخضر' };
+const TCOL = { red: ['#c8102e', '#7d0a1d'], black: ['#202226', '#000'], blue: ['#1f5fbf', '#0d3373'], green: ['#1e9e4a', '#0d5a28'] };
+
+/* ---------- state ---------- */
+const state = {
+  wires: [], steps: Object.fromEntries(LOADS.map(l => [l.id, 0])),
+  on: false, tripped: false, sel: null, color: 'red', exp: 'free', logs: {}, syncClosed: false, kwh: 0
+};
+const progress = {};
+// free mode keeps its own board, separate from the experiments' circuits
+let freeBoard = { wires: [], steps: {} };
+// synchronous generator: f = turbine speed, v = phase EMF set by excitation, ang = EMF angle of phase R vs grid (deg)
+const gen = { running: false, locked: false, f: 49.2, v: 200, ang: 0, msg: '' };
+const ZG = cx(1, 15);   // generator internal (synchronous) impedance per phase
+// renewable set: 10 W solar panel, charge controller, 12 V 7 Ah battery (84 Wh), 300 W inverter
+const ren = { G: 600, inverter: false, soc: 0.5, speed: 60, msg: '' };
+const ZINV = cx(0.8, 0);
+const angDeg = z => Math.atan2(z.im, z.re) * 180 / Math.PI;
+const normDeg = a => ((a % 360) + 540) % 360 - 180;
+const STORE = 'epsl-sim-v2';
+let TERMS = {};
+try {
+  const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+  if (s) {
+    // the app opens in free mode, so the board shown is the free-mode board
+    const fb = s.freeBoard;
+    if (fb && Array.isArray(fb.wires)) {
+      freeBoard = { wires: fb.wires.filter(w => w && w.a && w.b), steps: fb.steps || {} };
+      state.wires = JSON.parse(JSON.stringify(freeBoard.wires)); Object.assign(state.steps, freeBoard.steps);
+    }
+    if (s.color && COLORS[s.color]) state.color = s.color;
+    // always open on free mode; the student picks the experiment
+    if (s.logs && typeof s.logs === 'object') state.logs = s.logs;
+    if (typeof s.kwh === 'number') state.kwh = s.kwh;
+    if (typeof s.soc === 'number') ren.soc = Math.max(0, Math.min(1, s.soc));
+  }
+} catch (e) {}
+function save() {
+  if (state.exp === 'free') freeBoard = { wires: state.wires, steps: state.steps };
+  try { localStorage.setItem(STORE, JSON.stringify({ freeBoard, color: state.color, exp: state.exp, logs: state.logs, kwh: state.kwh, soc: ren.soc })); } catch (e) {}
+}
+
+/* ---------- svg helpers ---------- */
+function el(tag, attrs = {}, parent = svg, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  parent.appendChild(e);
+  return e;
+}
+const defs = el('defs');
+const mk = el('marker', { id: 'arr', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto' }, defs);
+el('path', { d: 'M0,0 L10,5 L0,10 z', fill: '#1d1f23' }, mk);
+const glow = el('filter', { id: 'glow', x: '-80%', y: '-80%', width: '260%', height: '260%' }, defs);
+el('feGaussianBlur', { stdDeviation: 3, result: 'b' }, glow);
+const mg = el('feMerge', {}, glow); el('feMergeNode', { in: 'b' }, mg); el('feMergeNode', { in: 'SourceGraphic' }, mg);
+const solarGrad = el('linearGradient', { id: 'solar', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+el('stop', { offset: 0, 'stop-color': '#2f4f9e' }, solarGrad); el('stop', { offset: 1, 'stop-color': '#16285c' }, solarGrad);
+const plate = el('pattern', { id: 'plate', width: 2, height: 2, patternUnits: 'userSpaceOnUse' }, defs);
+el('rect', { width: 1, height: 1, fill: 'rgba(0,0,0,.09)' }, plate);
+
+// layers: board → wires → terminals → wire being drawn
+const gStatic = el('g'), gWires = el('g'), gTerms = el('g'), gTemp = el('g', { 'pointer-events': 'none' });
+let G = gStatic;
+// each meter lives in its own group so a click can show it enlarged, without the wires
+function grp(id, fn) {
+  const prev = G;
+  const g = el('g', { id: 'm-' + id, class: 'meter clickable', tabindex: 0, role: 'button', 'aria-label': 'تكبير المقياس ' + id }, gStatic);
+  G = g;
+  try { fn(); } finally { G = prev; }
+  g.addEventListener('click', () => openZoom(id));
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openZoom(id); } });
+  return g;
+}
+const txt = (x, y, s, cls = 'b-lbl', extra = {}) => el('text', Object.assign({ x, y, class: cls }, extra), G, s);
+const line = (x1, y1, x2, y2, stroke = '#1d1f23', w = 1.6, extra = {}) => el('line', Object.assign({ x1, y1, x2, y2, stroke, 'stroke-width': w, 'stroke-linecap': 'round' }, extra), G);
+const path = (d, stroke = '#1d1f23', w = 1.6, extra = {}) => el('path', Object.assign({ d, stroke, 'stroke-width': w, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, extra), G);
+
+function term(id, x, y, color) { TERMS[id] = { id, x, y, color }; }
+function dead(x, y, color) {
+  const g = el('g', { class: 'dead' }, G);
+  el('title', {}, g, 'هذا القسم يُفعَّل في المرحلة القادمة');
+  el('circle', { cx: x, cy: y, r: 6.3, fill: TCOL[color][0], stroke: TCOL[color][1], 'stroke-width': 1.3 }, g);
+  el('circle', { cx: x, cy: y, r: 2.3, fill: '#0d0d0d' }, g);
+}
+function hazard(x, y, s = 36) {
+  el('rect', { x: x - 2, y: y - 2, width: s + 4, height: s + 4, fill: '#ffd400', stroke: '#222', 'stroke-width': 1 }, G);
+  el('path', { d: `M${x + s / 2} ${y + 3} L${x + s - 3} ${y + s - 3} L${x + 3} ${y + s - 3} Z`, fill: '#ffd400', stroke: '#111', 'stroke-width': 2.2, 'stroke-linejoin': 'round' }, G);
+  path(`M${x + s / 2 + 1} ${y + 11} l-4 8 h5 l-3 8`, '#111', 1.8);
+}
+const LAMP_ON = { amber: '#ffae1a', red: '#ff3030', green: '#2bd65a' };
+const LAMP_OFF = { amber: '#7a4a14', red: '#6a1414', green: '#124a24' };
+function lamp(id, x, y, r, kind) {
+  el('circle', { cx: x, cy: y, r: r + 2.4, fill: '#9aa1aa', stroke: '#5f666f', 'stroke-width': 1 }, G);
+  el('circle', { cx: x, cy: y, r, fill: LAMP_OFF[kind] }, G);
+  for (let i = -1; i <= 1; i++) line(x - r * 0.75, y + i * r * 0.45, x + r * 0.75, y + i * r * 0.45, 'rgba(0,0,0,.25)', 0.8);
+  el('circle', { cx: x, cy: y, r, fill: LAMP_ON[kind], opacity: 0, id: 'lamp-' + id, class: 'glowlamp', filter: 'url(#glow)' }, G);
+}
+// round digital pilot indicators: amber ones read phase voltage, the red one reads frequency
+function indicator(id, x, y, r, unit) {
+  const amber = unit === 'V';
+  el('circle', { cx: x, cy: y, r: r + 1.6, fill: amber ? '#d26a12' : '#9c1018', stroke: amber ? '#8a420a' : '#5c070c', 'stroke-width': .8 }, G);
+  el('circle', { cx: x, cy: y, r: r - .6, fill: amber ? '#3a2008' : '#2a0606' }, G);
+  const on = amber ? '#ffb53a' : '#ff3b3b';
+  txt(x, y - r * 0.42, unit, 'b-mono', { 'text-anchor': 'middle', style: `font-size:${r * 0.38}px;fill:${on};opacity:.75` });
+  txt(x, y + r * 0.42, '888', 'b-mono', { 'text-anchor': 'middle', style: `font-size:${r * 0.72}px;fill:${on};opacity:.13` });
+  txt(x, y + r * 0.42, '', 'b-mono', { 'text-anchor': 'middle', id: 'ind-' + id, style: `font-size:${r * 0.72}px;fill:${on}` });
+}
+const ANALOG = {};
+function analog(id, x, y, w, h, min, max, unit, tag = true) {
+  el('rect', { x, y, width: w, height: h, rx: 2, fill: '#1b1d21' }, G);
+  el('rect', { x: x + 3, y: y + 3, width: w - 6, height: h - 6, fill: '#fdfdfb' }, G);
+  const c0 = x + w / 2, c1 = y + h - 9, R = h - 22;
+  const pt = (a, r) => [c0 + r * Math.sin(a * Math.PI / 180), c1 - r * Math.cos(a * Math.PI / 180)];
+  const [ax, ay] = pt(-45, R), [bx, by] = pt(45, R);
+  path(`M${ax} ${ay} A${R} ${R} 0 0 1 ${bx} ${by}`, '#222', 0.9);
+  el('path', { d: `M${pt(30, R)[0]} ${pt(30, R)[1]} A${R} ${R} 0 0 1 ${bx} ${by}`, stroke: '#d0202f', 'stroke-width': 2, fill: 'none' }, G);
+  for (let i = 0; i <= 10; i++) {
+    const a = -45 + 9 * i, [x1, y1] = pt(a, R), [x2, y2] = pt(a, R - (i % 5 ? 3 : 5));
+    line(x1, y1, x2, y2, '#222', 0.7);
+    if (i % 5 === 0) { const [tx, ty] = pt(a, R - 10); txt(tx, ty + 2, String(min + (max - min) * i / 10), 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:5.5px' }); }
+  }
+  // unit symbol beside the needle pivot (the needle only sweeps above it), clear of the scale numbers
+  txt(c0 + 6, c1 + 2.5, unit, 'b-lbl', { 'text-anchor': 'start', style: 'font-size:7px' });
+  el('line', { x1: c0, y1: c1, x2: c0, y2: c1 - R + 1, stroke: '#c1121f', 'stroke-width': 1.2, id: id + '-needle', class: 'needle', style: `transform-origin:${c0}px ${c1}px;transform:rotate(-45deg)` }, G);
+  el('circle', { cx: c0, cy: c1, r: 2.4, fill: '#1b1d21' }, G);
+  ANALOG[id] = { min, max };
+  if (tag) txt(x, y - 3, id, 'b-tag');
+}
+function digital(id, x, y, w, h, tag = true) {
+  el('rect', { x, y, width: w, height: h, rx: 2, fill: '#1c1e22' }, G);
+  el('rect', { x: x + 4, y: y + 4, width: w - 8, height: h - 8, fill: '#170606' }, G);
+  txt(x + w - 7, y + h / 2 + h * 0.2, '0.00', 'b-mono', { 'text-anchor': 'end', id: id + '-val', style: `font-size:${h * 0.52}px;fill:#ff3b30` });
+  if (tag) txt(x, y - 3, id, 'b-tag');
+}
+function lcd(id, x, y, w, h) {
+  el('rect', { x, y, width: w, height: h, rx: 2, fill: '#1c1e22' }, G);
+  el('rect', { x: x + 4, y: y + 4, width: w - 8, height: h - 8, fill: '#b9d27e' }, G);
+  txt(x + 7, y + h / 2 + 2, 'W', 'b-mono', { style: 'font-size:6px;fill:#2a3a14' });
+  txt(x + w - 7, y + h / 2 + 3, '0.0', 'b-mono', { 'text-anchor': 'end', id: id + '-p', style: 'font-size:12px;fill:#1f2a12' });
+  txt(x + w - 7, y + h - 7, 'PF ---', 'b-mono', { 'text-anchor': 'end', id: id + '-pf', style: 'font-size:6px;fill:#1f2a12' });
+  txt(x, y - 3, id, 'b-tag');
+}
+{ const a = analog, d = digital, l = lcd, i = indicator;
+  analog = (id, ...p) => grp(id, () => a(id, ...p)); digital = (id, ...p) => grp(id, () => d(id, ...p));
+  lcd = (id, ...p) => grp(id, () => l(id, ...p)); indicator = (id, ...p) => grp('IND-' + id, () => i(id, ...p)); }
+const coil = (x1, x2, y, color = '#d0202f') => { const n = 4, d = (x2 - x1) / n; let p = `M${x1} ${y}`; for (let i = 0; i < n; i++) p += ` a${d / 2} ${d / 2} 0 0 1 ${d} 0`; path(p, color, 1.3); };
+const zig = (x1, x2, y, amp = 4, color = '#1d1f23', w = 1.5) => { const n = 6, d = (x2 - x1) / n; let p = `M${x1} ${y}`; for (let i = 0; i < n; i++) p += ` L${x1 + d * (i + 0.5)} ${y + (i % 2 ? amp : -amp)}`; p += ` L${x2} ${y}`; path(p, color, w); };
+const capV = (x, y1, y2, w = 12, color = '#1d1f23') => { const m = (y1 + y2) / 2; line(x, y1, x, m - 2, color, 1.3); line(x - w / 2, m - 2, x + w / 2, m - 2, color, 1.6); line(x - w / 2, m + 2, x + w / 2, m + 2, color, 1.6); line(x, m + 2, x, y2, color, 1.3); };
+
+/* ---------- board drawing (coordinates follow the lab photo) ---------- */
+function tower(cx0) {
+  const g = el('g', { stroke: '#c0c5cc', 'stroke-width': 2.2, fill: 'none', 'stroke-linecap': 'round' }, G);
+  const top = 302, base = 630, hw = y => 9 + (y - top) / (base - top) * 26;
+  el('path', { d: `M${cx0 - 9} ${top} L${cx0} ${top - 14} L${cx0 + 9} ${top} M${cx0 - 9} ${top} L${cx0 - 35} ${base} M${cx0 + 9} ${top} L${cx0 + 35} ${base}` }, g);
+  [345, 398, 452].forEach(y => el('path', { d: `M${cx0 - 44} ${y} L${cx0 + 44} ${y} M${cx0 - 44} ${y} L${cx0 - hw(y)} ${y - 15} M${cx0 + 44} ${y} L${cx0 + hw(y)} ${y - 15}` }, g));
+  const lv = [302, 330, 345, 372, 398, 425, 452, 490, 535, 582, 630];
+  for (let i = 0; i < lv.length - 1; i++) {
+    const a = lv[i], b = lv[i + 1];
+    el('path', { d: `M${cx0 - hw(a)} ${a} L${cx0 + hw(b)} ${b} M${cx0 + hw(a)} ${a} L${cx0 - hw(b)} ${b} M${cx0 - hw(b)} ${b} L${cx0 + hw(b)} ${b}` }, g);
+  }
+}
+
+function buildBoard() {
+  // frame + panel
+  el('rect', { x: 120, y: 163, width: 1122, height: 766, rx: 5, fill: '#ebe4d0', stroke: '#cdc3a6' }, G);
+  el('rect', { x: 141, y: 190, width: 1088, height: 723, fill: '#fcfdfe', stroke: '#d3d8de' }, G);
+  txt(700, 263, 'Electric Power System Lab', 'b-title', { 'text-anchor': 'middle' });
+  hazard(153, 215); hazard(980, 213);
+
+  /* --- supply --- */
+  const brk = el('g', { class: 'clickable', id: 'breaker', tabindex: 0, role: 'button', 'aria-label': 'القاطع الرئيسي' }, G);
+  el('rect', { x: 149, y: 257, width: 47, height: 44, rx: 2, fill: '#f4f5f6', stroke: '#8b95a1', class: 'focus-ring' }, brk);
+  for (let i = 0; i < 3; i++) {
+    el('rect', { x: 152 + i * 15, y: 261, width: 13, height: 36, rx: 1.5, fill: '#fff', stroke: '#b5bcc4' }, brk);
+    el('rect', { x: 155 + i * 15, y: 266, width: 7, height: 24, rx: 1, fill: '#d8dce1' }, brk);
+    el('rect', { x: 154 + i * 15, y: 266, width: 9, height: 11, rx: 1.5, fill: '#2b2f36', class: 'lev', id: 'lev' + i, style: 'transform:translateY(13px)' }, brk);
+  }
+  brk.addEventListener('click', toggleBreaker);
+  brk.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleBreaker(); } });
+
+  grp('SUP', () => {
+    el('rect', { x: 209, y: 248, width: 58, height: 54, rx: 2, fill: '#1c1e22' }, G);
+    el('rect', { x: 213, y: 252, width: 50, height: 46, fill: '#f2f3f1' }, G);
+    el('rect', { x: 218, y: 260, width: 40, height: 18, fill: '#170606' }, G);
+    txt(254, 274, '000', 'b-mono', { 'text-anchor': 'end', id: 'sup-val', style: 'font-size:13px;fill:#ff3b30' });
+    txt(238, 291, 'V  L-L', 'b-tiny', { 'text-anchor': 'middle' });
+  });
+  lamp('on', 286, 262, 8, 'green');
+  lamp('off', 286, 290, 8, 'red');
+
+  txt(153, 339, '380 v', 'b-lbl', { style: 'font-size:15px;font-style:italic' });
+  txt(198, 339, '/', 'b-lbl', { style: 'font-size:18px' });
+  txt(210, 339, '220 v', 'b-lbl', { style: 'font-size:15px;font-style:italic' });
+  txt(258, 339, 'A.C', 'b-lbl', { style: 'font-size:15px' });
+  [['R', 182], ['S', 205], ['T', 228]].forEach(([p, x]) => indicator(p, x - 12, 357, 10.5, 'V'));
+  indicator('N', 262, 357, 10.5, 'Hz');
+  [['R', 182], ['S', 205], ['T', 228], ['N', 262]].forEach(([p, x]) => { term(p, x, 383, p === 'N' ? 'black' : 'red'); txt(x - 7.5, 387, p, 'b-lbl', { 'text-anchor': 'end', style: 'font-size:11px' }); });
+  el('rect', { x: 143, y: 389, width: 30, height: 11, fill: '#fff', stroke: '#b9c0c8', 'stroke-width': .6 }, G); txt(158, 397, 'VL=380v', 'b-tiny', { 'text-anchor': 'middle' });
+  el('rect', { x: 272, y: 382, width: 34, height: 11, fill: '#fff', stroke: '#b9c0c8', 'stroke-width': .6 }, G); txt(289, 390, 'Vph=220v', 'b-tiny', { 'text-anchor': 'middle' });
+
+  /* --- left meters --- */
+  txt(191, 417, 'W', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:14px' });
+  lcd('W1', 160, 420, 65, 37);
+  txt(158, 476, 'IN', 'b-tiny'); coil(178, 204, 473); txt(222, 476, 'OUT', 'b-tiny');
+  term('W1i', 171, 473, 'red'); term('W1o', 211, 473, 'red'); term('W1n', 205, 487, 'black'); txt(214, 490, 'N', 'b-lbl', { style: 'font-size:9px' });
+  line(191, 473, 205, 487, '#1d1f23', .8);
+  analog('A4', 258, 412, 54, 54, 0, 5, 'A');
+  txt(252, 476, 'IN', 'b-tiny'); coil(274, 300, 473); txt(316, 476, 'OUT', 'b-tiny');
+  term('A4p', 267, 473, 'red'); term('A4n', 307, 473, 'red');
+
+  [507, 527, 548].forEach(y => dead(157, y, 'red'));
+  txt(178, 528, 'A.C', 'b-lbl', { transform: 'rotate(-90 178 528)', 'text-anchor': 'middle', style: 'font-size:9px' });
+  digital('V1', 190, 508, 52, 28);
+  term('V1p', 204, 551, 'red'); term('V1n', 229, 551, 'black');
+  analog('V2', 262, 498, 54, 54, 0, 500, 'V');
+  term('V2p', 276, 565, 'red'); term('V2n', 303, 565, 'black');
+
+  /* --- solar + renewable (next stage) --- */
+  el('rect', { x: 151, y: 575, width: 116, height: 127, rx: 2, fill: '#c9cdd3', stroke: '#8f969f' }, G);
+  el('rect', { x: 160, y: 584, width: 98, height: 109, fill: 'url(#solar)' }, G);
+  el('rect', { x: 160, y: 584, width: 98, height: 109, fill: '#fff3a0', opacity: 0, id: 'sun-glow' }, G);
+  for (let i = 1; i < 4; i++) line(160 + i * 24.5, 584, 160 + i * 24.5, 693, '#9fb4e6', .8);
+  for (let i = 1; i < 6; i++) line(160, 584 + i * 18.2, 258, 584 + i * 18.2, '#9fb4e6', .8);
+  el('rect', { x: 166, y: 588, width: 30, height: 9, fill: '#f6f1d8' }, G); txt(181, 595, 'Solar cell', 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:5.5px' });
+  analog('SOL', 271, 594, 45, 46, 0, 1, 'A', false);   // panel output ammeter
+  el('circle', { cx: 293, cy: 633, r: 4, fill: '#d7dbe0', stroke: '#777' }, G);
+  term('Sol_n', 217, 722, 'black'); term('Sol_p', 240, 722, 'red'); txt(250, 726, '+', 'b-lbl', { style: 'font-size:9px' });
+
+  el('rect', { x: 155, y: 740, width: 135, height: 165, fill: 'none', stroke: '#1d1f23', 'stroke-dasharray': '3 3' }, G);
+  txt(222, 757, 'Renewable energy', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:11px;fill:#2b3fa8' });
+  txt(232, 778, '12v', 'b-tiny'); term('Ctl_n', 226, 777, 'black'); term('Ctl_p', 258, 777, 'red'); txt(265, 780, '+', 'b-lbl', { style: 'font-size:8px' });
+  el('rect', { x: 205, y: 786, width: 60, height: 14, fill: '#f3f5f8', stroke: '#1d1f23' }, G); txt(235, 796, 'Controller', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:8.5px' });
+  el('circle', { cx: 260, cy: 793, r: 2.6, fill: '#124a24', id: 'led-chg' }, G);
+  path('M235 800 L235 842 M218 800 L218 818 L182 818 L182 836', '#2b3fa8', 1.2);
+  el('rect', { x: 162, y: 836, width: 26, height: 16, fill: '#1d1f23' }, G);
+  el('rect', { x: 164, y: 838, width: 11, height: 12, fill: '#2bb85a', id: 'bat-fill' }, G);
+  el('rect', { x: 188, y: 840, width: 2.5, height: 8, fill: '#1d1f23' }, G);
+  txt(175, 847, 'Battery', 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:5px;fill:#ddd' });
+  el('rect', { x: 205, y: 842, width: 60, height: 14, fill: '#f3f5f8', stroke: '#1d1f23' }, G); txt(235, 852, 'Inverter', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:8.5px' });
+  el('circle', { cx: 260, cy: 849, r: 2.6, fill: '#4a1212', id: 'led-inv' }, G);
+  txt(253, 836, '12v', 'b-tiny'); txt(265, 836, 'input', 'b-tiny');
+  path('M222 856 L222 872 M248 856 L248 872', '#1d1f23', 1);
+  term('Inv_L', 222, 878, 'red'); term('Inv_N', 248, 878, 'black');
+  txt(235, 896, 'A.C', 'b-tiny', { 'text-anchor': 'middle' });
+  el('rect', { x: 258, y: 874, width: 16, height: 8, fill: '#f6f1d8' }, G); txt(266, 880, '220v', 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:5px' }); txt(260, 890, 'output', 'b-tiny');
+
+  /* --- KWH --- */
+  el('rect', { x: 298, y: 666, width: 133, height: 56, rx: 3, fill: '#fff7c2', stroke: '#e5cf55' }, G);
+  txt(364, 688, 'DANGER', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:13px;fill:#d0202f;letter-spacing:1px' });
+  el('path', { d: 'M364 692 L378 716 L350 716 Z', fill: 'none', stroke: '#1d1f23', 'stroke-width': 1.3 }, G);
+  path('M365 698 l-3 6 h4 l-2 6', '#1d1f23', 1.1);
+  el('rect', { x: 320, y: 728, width: 86, height: 15, fill: '#fff', stroke: '#9aa1aa' }, G);
+  txt(363, 739.5, 'K . W . H', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:9px;letter-spacing:1px' });
+  grp('K1', () => {
+  el('rect', { x: 318, y: 750, width: 92, height: 76, rx: 4, fill: '#e3e6ea', stroke: '#7d848d' }, G);
+  el('rect', { x: 326, y: 758, width: 76, height: 60, rx: 2, fill: '#f6f7f8', stroke: '#b2b8bf' }, G);
+  el('rect', { x: 333, y: 766, width: 62, height: 13, fill: '#fff', stroke: '#444' }, G);
+  txt(392, 776, '0000.000', 'b-mono', { 'text-anchor': 'end', id: 'kwh-val', style: 'font-size:10px;fill:#111' });
+  txt(364, 789, 'kWh   50Hz', 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:5px' });
+  el('rect', { x: 340, y: 794, width: 48, height: 8, fill: '#bfc5cc', stroke: '#777', 'stroke-width': .6 }, G);
+  el('rect', { x: 341, y: 794, width: 5, height: 8, fill: '#d0202f', id: 'kwh-disk' }, G);
+  txt(331, 814, 'K1', 'b-tag');
+  });
+  term('K1i', 319, 840, 'red'); term('K1o', 406, 840, 'red'); term('K1n', 406, 857, 'black');
+  txt(326, 836, 'L', 'b-lbl', { style: 'font-size:9px' }); coil(334, 392, 840); txt(394, 836, 'L', 'b-lbl', { style: 'font-size:9px' }); txt(414, 838, 'OUT', 'b-tiny');
+  zig(345, 392, 856, 3, '#d0202f', 1.2); path('M340 840 L340 856 L345 856', '#d0202f', 1.2); txt(414, 860, 'N', 'b-lbl', { style: 'font-size:9px' });
+
+  /* --- transmission line --- */
+  el('rect', { x: 328, y: 283, width: 540, height: 287, fill: 'none', stroke: '#1d1f23', 'stroke-dasharray': '3 3' }, G);
+  txt(605, 320, 'transmission line', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:20px;fill:#4a3a9b' });
+  tower(382); tower(810);
+  [['R', 345], ['S', 398], ['T', 452]].forEach(([p, y]) => {
+    txt(357, y + 5, p, 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:15px' });
+    txt(840, y + 5, p, 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:15px' });
+    line(382, y, 520, y, '#1d1f23', 1.8); line(570, y, 630, y, '#1d1f23', 1.8); line(680, y, 812, y, '#1d1f23', 1.8);
+    zig(520, 570, y, 4); coil(630, 680, y, '#1d1f23');
+    capV(480, y, y + 22, 12); capV(715, y, y + 21, 12);
+    line(740, y, 740, y + 12, '#1d1f23', 1.2); line(760, y, 760, y + 12, '#1d1f23', 1.2);
+    term('TLs_' + p, 382, y, 'red'); term('TLr_' + p, 812, y, 'red');
+    term('TLa_' + p, 505, y, 'black'); term('TLm_' + p, 600, y, 'black'); term('TLb_' + p, 690, y, 'black');
+    term('TLcs_' + p, 480, y + 26, 'black'); term('TLcr_' + p, 715, y + 26, 'black');
+  });
+  [408, 432, 456].forEach((x, k) => { term('TLbl' + k, x, 485, 'blue'); capV(x, 492, 528, 10); el('circle', { cx: x, cy: 515, r: 3.5, fill: '#1f5fbf' }, G); });
+  [740, 764, 788].forEach((x, k) => { term('TLbr' + k, x, 485, 'blue'); capV(x, 492, 528, 10); el('circle', { cx: x, cy: 515, r: 3.5, fill: '#1f5fbf' }, G); });
+  line(404, 532, 460, 532, '#1d1f23', 1.3); for (let x = 408; x <= 456; x += 6) line(x, 532, x - 5, 540, '#1d1f23', .9);
+  line(736, 532, 792, 532, '#1d1f23', 1.3); for (let x = 740; x <= 788; x += 6) line(x, 532, x - 5, 540, '#1d1f23', .9);
+  path('M456 532 L456 545', '#1d1f23', 1); path('M740 532 L740 545', '#1d1f23', 1);
+  term('TLgL', 458, 551, 'green'); term('TLgR', 712, 551, 'green');
+  path('M466 551 L582 551 L582 543 L590 543 L590 559 L598 559 L598 551 L704 551', '#1d1f23', 1.8);
+  txt(590, 496, 'LINE MODEL  TM 199', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:11px' });
+  txt(590, 510, '77 kv line with an earth wire of 136 km', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:11px' });
+  txt(590, 525, 'EARTH RETURN CIRCUIT', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:11px' });
+
+  /* --- six digital meters --- */
+  [['A1', 413], ['A2', 471], ['A3', 529], ['A6', 619], ['A7', 677], ['A8', 735]].forEach(([id, x]) => {
+    digital(id, x, 598, 50, 30);
+    term(id + 'p', x + 13, 641, 'red'); term(id + 'n', x + 37, 641, 'black');
+  });
+
+  /* --- right meters --- */
+  txt(924, 305, 'W', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:14px' });
+  lcd('W2', 888, 311, 58, 36);
+  txt(876, 365, 'IN', 'b-tiny'); coil(906, 932, 362); txt(950, 365, 'OUT', 'b-tiny');
+  term('W2i', 898, 362, 'red'); term('W2o', 940, 362, 'red'); term('W2n', 940, 377, 'black'); line(919, 362, 932, 377, '#1d1f23', .8);
+  analog('A5', 893, 397, 54, 54, 0, 5, 'A');
+  txt(876, 466, 'IN', 'b-tiny'); coil(906, 932, 463); txt(950, 466, 'OUT', 'b-tiny');
+  term('A5p', 898, 463, 'red'); term('A5n', 940, 463, 'red');
+  analog('V6', 892, 498, 55, 55, 0, 500, 'V');
+  term('V6p', 905, 566, 'red'); term('V6n', 934, 566, 'black');
+  analog('F1', 896, 592, 47, 44, 45, 55, 'Hz');
+  term('F1p', 907, 647, 'red'); term('F1n', 932, 647, 'black');
+
+  /* --- danger sign + generator (next stage) --- */
+  el('path', { d: 'M880 632 L912 690 L848 690 Z', fill: '#ffd400', stroke: '#111', 'stroke-width': 3, 'stroke-linejoin': 'round' }, G);
+  path('M884 648 l-6 14 h8 l-5 14', '#111', 2.2); el('circle', { cx: 872, cy: 676, r: 3, fill: '#111' }, G);
+  el('rect', { x: 844, y: 695, width: 72, height: 22, fill: '#fff', stroke: '#9aa1aa' }, G);
+  txt(880, 711, 'DANGER', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:13px;fill:#d0202f' });
+  [['R', 742], ['S', 768], ['T', 794]].forEach(([p, y]) => {
+    txt(828, y + 4, p, 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:11px;fill:#2b3fa8' });
+    term('Gen_' + p, 843, y, 'red'); line(849, y, 868, y, '#1d1f23', 1.4); lamp('gen-' + p, 878, y + 2, 9, 'green');
+  });
+  const B = '#2b3fa8';
+  el('path', { d: 'M836 822 L860 834 L860 893 L836 905 Z', fill: 'none', stroke: B, 'stroke-width': 2 }, G);
+  txt(851, 864, 'TURBINE', 'b-tiny', { transform: 'rotate(-90 851 864)', 'text-anchor': 'middle', style: 'font-size:5.5px;fill:#2b3fa8' });
+  line(860, 866, 889, 866, B, 2); line(860, 872, 889, 872, B, 2);
+  el('circle', { cx: 912, cy: 868, r: 23, fill: '#fff', stroke: B, 'stroke-width': 2 }, G);
+  el('circle', { cx: 912, cy: 868, r: 13, fill: 'none', stroke: B, 'stroke-width': 1.5 }, G);
+  const grot = el('g', { class: 'rotor', id: 'gen-rotor' }, G);
+  el('circle', { cx: 912, cy: 868, r: 18, fill: 'none', stroke: 'transparent' }, grot);
+  el('circle', { cx: 912, cy: 850.5, r: 1.8, fill: '#e8590c' }, grot); el('circle', { cx: 912, cy: 885.5, r: 1.8, fill: '#e8590c' }, grot);
+  txt(912, 874, 'G', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:16px;fill:#2b3fa8' });
+  line(915, 845, 918, 826, B, 1.6);
+  el('circle', { cx: 918, cy: 812, r: 13, fill: '#fff', stroke: B, 'stroke-width': 1.8 }, G); txt(918, 817, 'T', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:13px;fill:#2b3fa8' });
+  txt(935, 808, '', 'b-mono', { id: 'gen-rpm', style: 'font-size:8px;fill:#2b3fa8' });
+  path('M935 860 L960 845 L990 845 L990 854 M935 876 L962 876 L976 868', B, 1.6);
+  el('circle', { cx: 990, cy: 868, r: 14, fill: '#fff', stroke: B, 'stroke-width': 1.8 }, G); txt(990, 874, 'E', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:14px;fill:#2b3fa8' });
+
+  /* --- motor (works: 3-phase induction motor model) --- */
+  [['R', 816], ['S', 848], ['T', 884]].forEach(([p, y]) => {
+    txt(1036, y + 4, p, 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:13px' });
+    term('Mo_' + p, 1055, y, 'red');
+  });
+  path('M1061 816 L1085 816 L1113 843 M1061 848 L1112 848 M1061 884 L1085 884 L1113 856', B, 1.6);
+  el('circle', { cx: 1138, cy: 850, r: 25, fill: '#fff', stroke: B, 'stroke-width': 2 }, G);
+  const rot = el('g', { class: 'rotor', id: 'motor-rotor' }, G);
+  el('circle', { cx: 1138, cy: 850, r: 19, fill: 'none', stroke: 'transparent' }, rot);
+  el('path', { d: 'M1138 832 l-3 -2 M1138 832 l3 2 M1138 868 l3 2 M1138 868 l-3 -2', stroke: '#e8590c', 'stroke-width': 1.6, opacity: 0, id: 'motor-ticks' }, rot);
+  el('circle', { cx: 1138, cy: 831, r: 2.2, fill: '#e8590c', opacity: 0, id: 'motor-dot' }, rot);
+  txt(1138, 857, 'M', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:19px;fill:#2b3fa8;font-weight:400', id: 'motor-m' });
+  txt(1138, 892, '', 'b-tiny', { 'text-anchor': 'middle', id: 'motor-state', style: 'font-size:7px' });
+  TERMS['Mo_n'] = { id: 'Mo_n', x: 1138, y: 850, hidden: true };
+
+  /* --- synchronization panel --- */
+  el('rect', { x: 432, y: 678, width: 378, height: 218, fill: 'none', stroke: '#1d1f23', 'stroke-dasharray': '3 3' }, G);
+  txt(624, 698, 'Synchronization Panel', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:13px;fill:#2b3fa8' });
+  txt(444, 719, 'N', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:12px' }); txt(806, 719, 'N', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:12px' });
+  line(456, 715, 792, 715, '#1d1f23', 1.8);
+  term('SyN1', 456, 715, 'black'); term('SyN2', 792, 715, 'black');
+  [['R', 745], ['S', 768], ['T', 792]].forEach(([p, y]) => {
+    txt(444, y + 4, p, 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:12px' });
+    txt(806, y + 4, p, 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:12px' });
+    line(456, y, 615, y, '#1d1f23', 1.8); line(640, y, 792, y, '#1d1f23', 1.8);
+    el('circle', { cx: 615, cy: y, r: 1.8, fill: '#1d1f23' }, G); el('circle', { cx: 640, cy: y, r: 1.8, fill: '#1d1f23' }, G);
+    el('line', { x1: 615, y1: y, x2: 640, y2: y, stroke: '#1d1f23', 'stroke-width': 1.8, class: 'blade', style: `transform-origin:615px ${y}px;transform:rotate(-24deg)` }, G);
+    term('SyL_' + p, 456, y, 'red'); term('SyG_' + p, 792, y, 'red');
+  });
+  line(504, 715, 504, 792, '#23905a', 1.3); line(732, 715, 732, 792, '#23905a', 1.3);
+  // digital V / Hz indicators on both sides (grid left, generator right); the middle one is a real lamp
+  indicator('syLHz', 490, 728, 9, 'Hz'); indicator('syGHz', 745, 728, 9, 'Hz'); lamp('sy-mid', 612, 728, 8.5, 'red');
+  ['R', 'S', 'T'].forEach((p, i) => { indicator('syL' + p, 490, 745 + i * 23.5 + 9, 9, 'V'); indicator('syG' + p, 745, 745 + i * 23.5 + 9, 9, 'V'); });
+  path('M628 752 L628 812 L727 812 L727 822', '#1d1f23', 1, { 'stroke-dasharray': '3 2' });
+  path('M520 745 L520 828', '#d0202f', 1.3); path('M662 745 L662 812 L600 812 L600 828', '#d0202f', 1.3);
+  path('M504 792 L504 828', '#23905a', 1.3); path('M560 715 L560 820 L585 820 L585 828', '#23905a', 1.3);
+  analog('SyV1', 476, 828, 54, 52, 0, 500, 'V', false);
+  analog('SyV2', 573, 828, 54, 52, 0, 500, 'V', false);
+  const ss = el('g', { class: 'clickable', id: 'sync-sw', tabindex: 0, role: 'button', 'aria-label': 'مفتاح الربط في لوحة التزامن' }, G);
+  el('rect', { x: 708, y: 822, width: 38, height: 40, rx: 3, fill: '#9aa0a8', stroke: '#6b7178', class: 'focus-ring' }, ss);
+  el('circle', { cx: 727, cy: 842, r: 12, fill: '#1d1f23' }, ss);
+  el('rect', { x: 724.5, y: 830, width: 5, height: 24, rx: 2, fill: '#33373e', id: 'sync-knob', class: 'knob-ptr', style: 'transform-origin:727px 842px;transform:rotate(-45deg)' }, ss);
+  el('rect', { x: 726, y: 831, width: 2, height: 8, fill: '#fff', id: 'sync-knob-mark' }, ss);
+  txt(727, 874, 'OFF / ON', 'b-tiny', { 'text-anchor': 'middle' });
+  ss.addEventListener('click', toggleSync);
+  ss.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSync(); } });
+
+  /* --- loads --- */
+  txt(1105, 258, 'Resistive Load', 'b-head', { 'text-anchor': 'middle' });
+  txt(1098, 447, 'Inductive Load', 'b-head', { 'text-anchor': 'middle' });
+  txt(1100, 634, 'Capacitive Load', 'b-head', { 'text-anchor': 'middle' });
+  LOADS.forEach(loadRow);
+
+  /* --- terminals on top --- */
+  Object.values(TERMS).forEach(t => {
+    if (t.hidden) return;
+    const tg = el('g', { class: 'term', 'data-tid': t.id }, gTerms);
+    el('circle', { cx: t.x, cy: t.y, r: 11, fill: 'transparent' }, tg);
+    el('circle', { cx: t.x, cy: t.y, r: 6.3, fill: TCOL[t.color][0], stroke: TCOL[t.color][1], 'stroke-width': 1.3, class: 'ring' }, tg);
+    el('circle', { cx: t.x, cy: t.y, r: 2.3, fill: '#0d0d0d' }, tg);
+  });
+}
+
+const NSTEPS = 8;                       // selector positions 0..7
+const knobAngle = s => 45 * s;
+function loadRow(L) {
+  const y = L.yc, kx = 996;
+  const g = el('g', { class: 'clickable', tabindex: 0, role: 'button', 'data-load': L.id, 'aria-label': 'سلكتر ' + L.id + ' من 0 إلى 7' }, G);
+  el('rect', { x: kx - 24, y: y - 24, width: 48, height: 48, rx: 4, fill: '#4a4f56', stroke: '#2a2d31', 'stroke-width': 1, class: 'focus-ring' }, g);
+  el('rect', { x: kx - 21.5, y: y - 21.5, width: 43, height: 43, rx: 2.5, fill: '#c9c8c1', stroke: '#8d8c85', 'stroke-width': .6 }, g);
+  el('rect', { x: kx - 21.5, y: y - 21.5, width: 43, height: 43, rx: 2.5, fill: 'url(#plate)' }, g);
+  el('circle', { cx: kx - 15, cy: y - 15, r: 4, fill: 'none', stroke: '#2a2a2a', 'stroke-width': .6 }, g);
+  for (let s = 0; s < NSTEPS; s++) {
+    const a = knobAngle(s) * Math.PI / 180;
+    el('text', { x: kx + 17.5 * Math.sin(a), y: y - 17.5 * Math.cos(a) + 2.2, 'text-anchor': 'middle', class: 'b-lbl', style: 'font-size:6.5px;fill:#2a2a2a' }, g, String(s));
+  }
+  el('circle', { cx: kx, cy: y, r: 11, fill: '#1a1b1e', stroke: '#000', 'stroke-width': .6 }, g);
+  el('circle', { cx: kx, cy: y, r: 8.5, fill: '#3a3530' }, g);
+  const ptr = el('g', { id: L.id + '-knob', class: 'knob-ptr', style: `transform-origin:${kx}px ${y}px;transform:rotate(0deg)` }, g);
+  el('path', { d: `M${kx - 4.5} ${y - 13} Q${kx} ${y - 18} ${kx + 4.5} ${y - 13} L${kx + 6} ${y + 12} Q${kx} ${y + 19} ${kx - 6} ${y + 12} Z`, fill: '#1c1d20', stroke: '#000', 'stroke-width': .6 }, ptr);
+  el('path', { d: `M${kx - 2.6} ${y - 13} L${kx - 1} ${y - 13.8} L${kx - 1.2} ${y - 8} L${kx - 2.4} ${y - 8.5} Z`, fill: '#fff' }, ptr);
+  el('circle', { cx: kx - .5, cy: y - 2, r: 1.6, fill: '#c9c9c9', stroke: '#555', 'stroke-width': .4 }, ptr);
+  g.addEventListener('click', () => turnKnob(L.id, +1));
+  g.addEventListener('contextmenu', e => { e.preventDefault(); turnKnob(L.id, -1); });
+  g.addEventListener('keydown', e => {
+    if (['ArrowUp', 'ArrowRight', 'Enter', ' '].includes(e.key)) { e.preventDefault(); turnKnob(L.id, +1); }
+    if (['ArrowDown', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); turnKnob(L.id, -1); }
+  });
+
+  el('rect', { x: 1082, y: y - 10, width: 50, height: 20, rx: 6, fill: '#ff6b00', opacity: 0, id: L.id + '-glow', filter: 'url(#glow)' }, G);
+  const s = el('g', { class: 'sym', id: L.id + '-sym' }, G);
+  if (L.type === 'res') {
+    el('line', { x1: 1046, y1: y, x2: 1084, y2: y }, s);
+    let d = `M1084 ${y}`; for (let i = 0; i < 6; i++) d += ` L${1088 + i * 7} ${y + (i % 2 ? 5 : -5)}`; d += ` L1130 ${y}`;
+    el('path', { d }, s);
+    el('line', { x1: 1130, y1: y, x2: 1162, y2: y }, s);
+  } else if (L.type === 'ind') {
+    el('line', { x1: 1046, y1: y, x2: 1084, y2: y }, s);
+    el('path', { d: `M1084 ${y} a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0` }, s);
+    el('line', { x1: 1132, y1: y, x2: 1162, y2: y }, s);
+  } else {
+    el('line', { x1: 1046, y1: y, x2: 1102, y2: y }, s);
+    el('line', { x1: 1102, y1: y - 11, x2: 1102, y2: y + 11 }, s);
+    el('line', { x1: 1111, y1: y - 11, x2: 1111, y2: y + 11 }, s);
+    el('line', { x1: 1111, y1: y, x2: 1162, y2: y }, s);
+  }
+  el('line', { x1: 1092, y1: y + 11, x2: 1124, y2: y - 12, stroke: '#1d1f23', 'stroke-width': 1.2, 'marker-end': 'url(#arr)' }, G);
+  el('text', { x: 1107, y: y + 21, 'text-anchor': 'middle', id: L.id + '-lbl', class: 'b-tag b-mono halo', style: 'font-size:7.5px' }, G, 'OFF');
+  el('text', { x: 1107, y: y - 14, 'text-anchor': 'middle', id: L.id + '-cur', class: 'b-mono halo', style: 'font-size:8px;fill:#e8590c' }, G, '');
+  el('text', { x: 1186, y: y + 6, 'text-anchor': 'middle', class: 'b-lbl', style: 'font-size:16px' }, G, L.phase);
+  el('text', { x: 1040, y: y - 9, class: 'b-tag', style: 'font-size:7px' }, G, L.id);
+  term(L.id + 'a', 1042, y, 'black');
+  term(L.id + 'b', 1168, y, 'black');
+}
+
+/* ---------- circuit model ---------- */
+const LINKS = [['SyN1', 'SyN2']];
+['R', 'S', 'T'].forEach(p => LINKS.push(['TLa_' + p, 'TLs_' + p], ['TLb_' + p, 'TLr_' + p]));
+const VMETERS = [['V1', 'V1p', 'V1n'], ['V2', 'V2p', 'V2n'], ['V6', 'V6p', 'V6n'],
+  ['F1', 'F1p', 'F1n'], ['SyV1', 'SyL_R', 'SyN1'], ['SyV2', 'SyG_R', 'SyN1']];
+const AMETERS = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'];
+const WMETERS = ['W1', 'W2', 'K1'];
+const ZM = cx(60, 45);                       // motor phase impedance
+const PASSIVE = [];
+['R', 'S', 'T'].forEach(p => {
+  PASSIVE.push(['TLs_' + p, 'TLm_' + p, cx(1 / 5)]);
+  PASSIVE.push(['TLm_' + p, 'TLr_' + p, inv(cx(0, OMEGA * 0.1))]);
+  PASSIVE.push(['TLs_' + p, 'TLcs_' + p, cx(0, OMEGA * 4e-6)]);
+  PASSIVE.push(['TLr_' + p, 'TLcr_' + p, cx(0, OMEGA * 4e-6)]);
+  PASSIVE.push(['SyL_' + p, 'SyN1', cx(GLAMP)]);
+  PASSIVE.push(['SyG_' + p, 'SyN1', cx(GLAMP)]);
+  PASSIVE.push(['Mo_' + p, 'Mo_n', inv(ZM)]);
+});
+PASSIVE.push(['SyL_R', 'SyG_R', cx(GLAMP)]);
+[0, 1, 2].forEach(k => { PASSIVE.push(['TLbl' + k, 'TLgL', cx(0, OMEGA * 1e-6)]); PASSIVE.push(['TLbr' + k, 'TLgR', cx(0, OMEGA * 1e-6)]); });
+PASSIVE.push(['TLgL', 'TLgR', inv(cx(1, OMEGA * 0.005))]);
+
+function solveLinear(A, b) {
+  const n = b.length;
+  for (let k = 0; k < n; k++) {
+    let p = k, best = cabs(A[k][k]);
+    for (let i = k + 1; i < n; i++) { const v = cabs(A[i][k]); if (v > best) { best = v; p = i; } }
+    if (p !== k) { [A[k], A[p]] = [A[p], A[k]]; [b[k], b[p]] = [b[p], b[k]]; }
+    const piv = A[k][k];
+    for (let i = k + 1; i < n; i++) {
+      if (A[i][k].re === 0 && A[i][k].im === 0) continue;
+      const f = cdiv(A[i][k], piv);
+      for (let j = k; j < n; j++) A[i][j] = csub(A[i][j], cmul(f, A[k][j]));
+      b[i] = csub(b[i], cmul(f, b[k]));
+    }
+  }
+  const x = new Array(n);
+  for (let i = n - 1; i >= 0; i--) {
+    let s = b[i];
+    for (let j = i + 1; j < n; j++) s = csub(s, cmul(A[i][j], x[j]));
+    x[i] = cdiv(s, A[i][i]);
+  }
+  return x;
+}
+
+function solve(on) {
+  const parent = {};
+  for (const id in TERMS) parent[id] = id;
+  const find = a => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+  const join = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[ra] = rb; };
+  LINKS.forEach(([a, b]) => join(a, b));
+  state.wires.forEach(w => { if (TERMS[w.a] && TERMS[w.b]) join(w.a, w.b); });
+  const root = {}, idx = {};
+  let n = 0;
+  for (const id in TERMS) { const r = find(id); root[id] = r; if (!(r in idx)) idx[r] = n++; }
+  const node = id => idx[root[id]];
+  const Y = Array.from({ length: n }, () => Array.from({ length: n }, () => cx(0)));
+  const J = Array.from({ length: n }, () => cx(0));
+  for (let i = 0; i < n; i++) Y[i][i] = cx(GLEAK);
+  const stamp = (a, b, y) => {
+    const i = node(a), j = node(b);
+    if (i === j) return;
+    Y[i][i] = cadd(Y[i][i], y); Y[j][j] = cadd(Y[j][j], y);
+    Y[i][j] = csub(Y[i][j], y); Y[j][i] = csub(Y[j][i], y);
+  };
+  if (on) {
+    ['R', 'S', 'T'].forEach(p => { const i = node(p); Y[i][i] = cadd(Y[i][i], cx(1 / RINT)); J[i] = cadd(J[i], cmul(EMF[p], cx(1 / RINT))); });
+    const k = node('N'); Y[k][k] = cadd(Y[k][k], cx(1 / RINT));
+  }
+  const EG = {};
+  if (gen.running) {
+    const yg = inv(ZG);
+    [['R', 0], ['S', -120], ['T', 120]].forEach(([p, off]) => {
+      EG[p] = polar(gen.v, gen.ang + off);
+      const i = node('Gen_' + p);
+      Y[i][i] = cadd(Y[i][i], yg); J[i] = cadd(J[i], cmul(EG[p], yg));
+    });
+  }
+  const EINV = polar(220, 0), yInv = inv(ZINV);
+  if (ren.inverter) {   // isolated single-phase source between Inv_L and Inv_N
+    stamp('Inv_L', 'Inv_N', yInv);
+    const iL = node('Inv_L'), iN = node('Inv_N');
+    if (iL !== iN) { J[iL] = cadd(J[iL], cmul(EINV, yInv)); J[iN] = csub(J[iN], cmul(EINV, yInv)); }
+  }
+  VMETERS.forEach(([, a, b]) => stamp(a, b, cx(GV)));
+  AMETERS.forEach(m => stamp(m + 'p', m + 'n', cx(GA)));
+  WMETERS.forEach(m => { stamp(m + 'i', m + 'o', cx(GA)); stamp(m + 'i', m + 'n', cx(GV)); });
+  PASSIVE.forEach(([a, b, y]) => stamp(a, b, y));
+  if (state.syncClosed) ['R', 'S', 'T'].forEach(p => stamp('SyL_' + p, 'SyG_' + p, cx(GA)));
+  const ly = {};
+  LOADS.forEach(L => {
+    const v = LOAD_TYPES[L.type].vals[state.steps[L.id]];
+    if (v == null) return;
+    ly[L.id] = LOAD_TYPES[L.type].y(v);
+    stamp(L.id + 'a', L.id + 'b', ly[L.id]);
+  });
+  const V = solveLinear(Y, J);
+  const v = id => V[node(id)];
+  const vd = (a, b) => csub(v(a), v(b));
+
+  const r = { root, m: {}, ph: {}, load: {}, src: {}, wm: {}, lamp: {} };
+  VMETERS.forEach(([id, a, b]) => r.m[id] = cabs(vd(a, b)));
+  AMETERS.forEach(m => { r.ph[m] = cmul(vd(m + 'p', m + 'n'), cx(GA)); r.m[m] = cabs(r.ph[m]); });
+  WMETERS.forEach(m => {
+    const Iw = cmul(vd(m + 'i', m + 'o'), cx(GA)), Vw = vd(m + 'i', m + 'n'), S = cmul(Vw, conj(Iw));
+    const Vm = cabs(Vw), Im = cabs(Iw);
+    r.wm[m] = { P: S.re, Q: S.im, V: Vm, I: Im, pf: (Im > 0.005 && Vm > 1) ? S.re / (Vm * Im) : null };
+  });
+  r.w = r.wm.W1;
+  r.f = r.m.F1 > 20 ? 50 : 45;
+  LOADS.forEach(L => {
+    if (!ly[L.id]) { r.load[L.id] = { I: 0, P: 0, V: cabs(vd(L.id + 'a', L.id + 'b')) }; return; }
+    const Vab = vd(L.id + 'a', L.id + 'b'), I = cmul(Vab, ly[L.id]);
+    r.load[L.id] = { I: cabs(I), P: cmul(Vab, conj(I)).re, V: cabs(Vab) };
+  });
+  ['R', 'S', 'T'].forEach(p => {
+    r.lamp['syL-' + p] = cabs(vd('SyL_' + p, 'SyN1'));
+    r.lamp['syG-' + p] = cabs(vd('SyG_' + p, 'SyN1'));
+  });
+  r.lamp['sy-mid'] = cabs(vd('SyL_R', 'SyG_R'));
+  r.swI = state.syncClosed ? Math.max(...['R', 'S', 'T'].map(p => cabs(vd('SyL_' + p, 'SyG_' + p)) * GA)) : 0;
+  const Im = ['R', 'S', 'T'].map(p => cmul(vd('Mo_' + p, 'Mo_n'), inv(ZM)));
+  const a = polar(1, 120), a2 = polar(1, 240);
+  const I1 = cabs(cadd(cadd(Im[0], cmul(a, Im[1])), cmul(a2, Im[2]))) / 3;
+  const I2 = cabs(cadd(cadd(Im[0], cmul(a2, Im[1])), cmul(a, Im[2]))) / 3;
+  const Imax = Math.max(...Im.map(cabs));
+  r.motor = Imax < 0.3 ? 'stop' : I1 > 2 * I2 ? 'fwd' : I2 > 2 * I1 ? 'rev' : 'hum';
+  // generator terminals, current and exported power
+  r.genV = {}; r.genI = 0; r.genP = 0; r.genQ = 0;
+  ['R', 'S', 'T'].forEach(p => {
+    const V = v('Gen_' + p); r.genV[p] = gen.running ? cabs(V) : 0;
+    if (!gen.running) return;
+    const I = cmul(csub(EG[p], V), inv(ZG)), S = cmul(V, conj(I));
+    r.genI = Math.max(r.genI, cabs(I)); r.genP += S.re; r.genQ += S.im;
+  });
+  // synchronization panel conditions (grid side = left, generator side = right)
+  {
+    const vL = vd('SyL_R', 'SyN1'), vG = vd('SyG_R', 'SyN1'), vLS = vd('SyL_S', 'SyN1'), vGS = vd('SyG_S', 'SyN1');
+    const VL = cabs(vL), VG = cabs(vG), both = VL > 50 && VG > 50;
+    const genSide = gen.running && ['R', 'S', 'T'].some(p => ['R', 'S', 'T'].some(q => root['SyG_' + p] === root['Gen_' + q]));
+    r.sync = {
+      VL, VG, both, genSide,
+      d: both ? normDeg(angDeg(cdiv(vG, vL))) : 0,
+      df: genSide && !gen.locked && !state.syncClosed ? gen.f - 50 : 0,
+      seqOK: both && cabs(vGS) > 20 && cabs(vLS) > 20 ? Math.abs(normDeg(angDeg(cdiv(vGS, vG)) - angDeg(cdiv(vLS, vL)))) < 30 : false
+    };
+  }
+  {
+    const Vo = vd('Inv_L', 'Inv_N');
+    const I = ren.inverter ? (root.Inv_L === root.Inv_N ? cdiv(EINV, ZINV) : cmul(csub(EINV, Vo), yInv)) : cx(0);
+    r.inv = { V: ren.inverter ? cabs(Vo) : 0, I: cabs(I), P: ren.inverter ? cmul(Vo, conj(I)).re : 0,
+      toGrid: ['R', 'S', 'T', 'N'].some(p => root[p] === root.Inv_L || root[p] === root.Inv_N) };
+  }
+  r.vd = (a, b) => cabs(vd(a, b));
+  r.supply = on ? cabs(vd('R', 'S')) : 0;
+  r.phV = { R: cabs(vd('R', 'N')), S: cabs(vd('S', 'N')), T: cabs(vd('T', 'N')) };
+  ['R', 'S', 'T'].forEach(p => r.src[p] = on ? cabs(csub(EMF[p], v(p))) / RINT : 0);
+  r.src.N = on ? cabs(v('N')) / RINT : 0;
+  r.maxSrc = Math.max(r.src.R, r.src.S, r.src.T, r.src.N);
+  return r;
+}
+
+function diagnose(r) {
+  const src = ['R', 'S', 'T', 'N'];
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++)
+    if (r.root[src[i]] === r.root[src[j]])
+      return `يوجد سلك مباشر بين ${src[i]} و ${src[j]} بدون حمل، وهذا قصر كامل على المصدر. احذف هذا السلك وضع حملاً بين النقطتين.`;
+  for (const a of AMETERS)
+    if (r.m[a] > BREAKER)
+      return `الأميتر ${a} مربوط على التوازي مع المصدر. مقاومة الأميتر صغيرة جداً، فإذا ربطته بين نقطتين بينهما جهد يصير قصراً. اربط الأميتر دائماً على التوالي مع الحمل.`;
+  for (const m of WMETERS)
+    if (r.wm[m].I > BREAKER)
+      return `الملف التياري لـ ${m === 'K1' ? 'عداد الطاقة K.W.H' : 'الواطميتر ' + m} (طرف IN إلى OUT) مربوط على التوازي مع المصدر. الملف التياري يُربط على التوالي مع الحمل، وطرف N هو الذي يُربط على التوازي.`;
+  if (r.swI > BREAKER)
+    return 'أغلقت مفتاح الربط في لوحة التزامن والجهدان على الجانبين غير متطابقين (المصباح الأوسط كان مضيئاً). لا تُغلق المفتاح إلا عندما تنطفئ المصابيح.';
+  return `مرّ في المصدر تيار أكبر من ${BREAKER} A. راجع الربط وابحث عن مسار بدون حمل بين طورين أو بين طور والمحايد.`;
+}
+
+/* ---------- experiments ---------- */
+const anyOf = (ids, f) => ids.find(f);
+const EXPS = {
+  free: { title: 'الوضع الحر', goal: 'اربط أي دائرة تريدها وجرّب: خط النقل، لوحة التزامن، عداد الطاقة، المحرك. القاطع يحميك من القصر، والمقاييس تعطي قراءات محسوبة من الدائرة نفسها.', steps: [] },
+  e4: {
+    title: 'تجربة 4: تحميل محولات التوزيع بأحمال مقاومية نجمية Y (متزن وغير متزن)',
+    goal: 'دراسة تأثير الحمل المقاومي بالاتصال النجمي على محولات التوزيع، وحساب الفرق بين حالتي الاتزان وعدم الاتزان وتأثيرهما على تيارات الحمل. الأميترات: A1 = Ir، A2 = Is، A3 = It (الشاشات الحمراء الثلاث تحت خط النقل من اليسار)، A4 = In (الأميتر التماثلي بجانب W1)، والواطميتر W1 يعمل كمقياس p.f.',
+    steps: [
+      { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 / 220 V).', ok: s => s.on },
+      { t: 'صل الدائرة كما في الشكل: R ← A1 ← R1، و S ← A2 ← R2، و T ← A3 ← W1 (IN ثم OUT) ← R3. اربط الأطراف اليمنى للمقاومات الثلاث معاً (نقطة النجمة) ثم إلى N عبر A4، واربط N الواطميتر بـ N. ارفع مفاتيح المقاومات عن 0.',
+        ok: s => e4Circuit(s) && Math.abs(s.w.I - s.m.A3) < 0.02 && s.w.V > 200 },
+      { t: 'اربط الفولتميتر V2 بين طورين لقياس VL. أما Vph فتقرأه مباشرة من شاشات R و S و T أعلى اللوحة.',
+        ok: s => e4Circuit(s) && [['R', 'S'], ['S', 'T'], ['T', 'R']].some(([a, b]) => s.pair('V2p', 'V2n', a, b)) },
+      { t: 'اجعل مفاتيح R1 و R2 و R3 على نفس الرقم للحصول على تيار متساوٍ أقل من 5A في الأطوار الثلاثة، ولاحظ أن In ≈ 0. اضغط «سجّل القراءات» لحالة الاتزان.',
+        ok: s => e4Circuit(s) && equalSteps(s) && s.m.A4 < 0.03 && logOf('e4').some(r => (r.A4 || 0) < 0.03 && r.A1 > 0.1) },
+      { t: 'عند نفس التيار غيّر قيمة المقاومة لطور واحد فقط، ثم اضغط «سجّل القراءات» لحالة عدم الاتزان.',
+        ok: s => e4Circuit(s) && !equalSteps(s) && s.m.A4 > 0.1 && logOf('e4').some(r => (r.A4 || 0) > 0.1) }
+    ],
+    done: 'في حالة الاتزان التيارات الثلاثة متساوية ومزاحة 120°، فمجموعها الاتجاهي صفر ولا يمر تيار في خط التعادل (In = 0). في حالة عدم الاتزان يحمل خط التعادل المجموع الاتجاهي Ir + Is + It (شاهد الرسم الاتجاهي). القدرة لكل طور: P = Vph × Iph × cos Ø، وبما أن الحمل مقاومي فـ p.f = 1 و Ø = cos⁻¹(1) = 0°.',
+    discuss: [
+      { q: 'اذكر أنواع الأحمال المستخدمة في الشبكة الكهربائية كأحمال مقاومية، وما مدى تأثيرها على الشبكة؟',
+        a: 'الأحمال المقاومية مثل السخانات والأفران الكهربائية ومصابيح التوهج والمكاوي. تيارها بنفس طور الجهد فمعامل قدرتها = 1، ولا تسحب قدرة غير فعالة، فهي أخف الأحمال على الشبكة من ناحية التيار والخسائر وهبوط الجهد. تأثيرها الأساسي هو مقدار القدرة الفعالة التي تسحبها، وإذا توزعت بشكل غير متساوٍ على الأطوار سببت عدم اتزان.' },
+      { q: 'ما تأثير حالة عدم الاتزان على المحولات الكهربائية؟',
+        a: 'يمر تيار في خط التعادل فتزيد الخسائر والحرارة في المحول وموصل التعادل. يتحمل أحد ملفات المحول تياراً أكبر من غيره فيسخن ويقل عمر عزله، ولا يمكن الاستفادة من كامل سعة المحول. تختلف جهود الأطوار عن بعضها (إزاحة نقطة التعادل، وتصبح خطيرة إذا انقطع خط التعادل)، وتظهر مركبات تتابع سالب تسبب سخونة واهتزازاً في المحركات ثلاثية الطور.' }
+    ],
+    solution: [
+      { wires: [['R', 'A1p', 'red'], ['A1n', 'R1a', 'red'], ['S', 'A2p', 'yellow'], ['A2n', 'R2a', 'yellow'], ['T', 'A3p', 'blue'], ['A3n', 'W1i', 'blue'], ['W1o', 'R3a', 'blue'],
+        ['R1b', 'R2b', 'black'], ['R2b', 'R3b', 'black'], ['R3b', 'A4p', 'black'], ['A4n', 'N', 'black'], ['W1n', 'N', 'black'],
+        ['V2p', 'R', 'green'], ['V2n', 'S', 'green']], steps: { R1: 4, R2: 4, R3: 4 }, record: true },
+      { steps: { R3: 7 }, record: true }
+    ]
+  }
+};
+EXPS.e5 = {
+  title: 'تجربة 5: تحميل محولات التوزيع بأحمال مقاومية مثلثية Δ (متزن وغير متزن)',
+  goal: 'دراسة تأثير الحمل المقاومي بالاتصال المثلثي على محولات التوزيع. أميترات الخط: A1 = Ir، A2 = Is، A3 = It (الشاشات الحمراء الثلاث اليسرى تحت خط النقل). أميترات الطور: A6 = Irs، A7 = Ist، A8 = Irt (الشاشات الثلاث اليمنى). الواطميتر W1 يعمل كمقياس p.f على خط R.',
+  steps: [
+    { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 / 220 V).', ok: s => s.on },
+    { t: 'صل الدائرة كما في الشكل: R ← A1، و S ← A2، و T ← A3 (أميترات الخط). اربط المقاومات بشكل مثلث، كل مقاومة بين خطين وبالتوالي مع أميتر طورها: R1 بين R و S عبر A6، و R2 بين S و T عبر A7، و R3 بين T و R عبر A8. ارفع السلكترات الثلاثة عن 0.',
+      ok: s => e5Circuit(s) },
+    { t: 'أدخل مقياس p.f (الواطميتر W1) على خط R بعد A1: من A1 إلى IN، ومن OUT إلى المثلث، واربط N الواطميتر بـ N المصدر.',
+      ok: s => e5Circuit(s) && Math.abs(s.w.I - s.m.A1) < 0.02 && s.w.V > 200 },
+    { t: 'اربط الفولتميتر V2 بين خطين لقياس VL. في الاتصال المثلثي جهد طور الحمل Vph = VL.',
+      ok: s => e5Circuit(s) && [['R', 'S'], ['S', 'T'], ['T', 'R']].some(([a, b]) => s.pair('V2p', 'V2n', a, b)) },
+    { t: 'اجعل السلكترات الثلاثة على نفس الرقم بحيث تيار كل خط أقل من 5A، ولاحظ أن Ir = Is = It ≈ √3 × Irs. اضغط «سجّل القراءات» لحالة الاتزان.',
+      ok: s => e5Circuit(s) && equalSteps(s) && Math.max(s.m.A1, s.m.A2, s.m.A3) < 5 && logOf('e5').some(r => deltaBal(r) && (r.A6 || 0) > 0.1) },
+    { t: 'عند نفس التيار غيّر قيمة المقاومة لطور واحد فقط، ثم اضغط «سجّل القراءات» لحالة عدم الاتزان.',
+      ok: s => e5Circuit(s) && !equalSteps(s) && logOf('e5').some(r => !deltaBal(r) && (r.A6 || 0) > 0.05) }
+  ],
+  done: 'في الاتصال المثلثي جهد طور الحمل يساوي الجهد الخطي (Vph = VL ≈ 380 V)، وتيار الخط هو الفرق الاتجاهي بين تياري طورين (مثلاً Ir = Irs − Irt). في حالة الاتزان تيارات الخطوط متساوية وكل منها = √3 × تيار الطور. القدرة لكل طور: P = Vph × Iph × cos Ø، والقدرة الكلية P = Pr + Ps + Pt = √3 × VL × IL × cos Ø. في حالة عدم الاتزان تختلف تيارات الأطوار، فتختلف تيارات الخطوط ولا تبقى العلاقة √3 صحيحة.',
+  discuss: [
+    { q: 'قارن بين النتائج التي حصلت عليها لحالتي الاتزان وعدم الاتزان مبيناً أسباب الاختلاف.',
+      a: 'في حالة الاتزان: تيارات الأطوار الثلاثة متساوية، وتيارات الخطوط متساوية وكل منها ≈ √3 مرة تيار الطور، وقدرات الأطوار متساوية. في حالة عدم الاتزان: يزداد تيار الطور الذي قلّت مقاومته، فيزداد تيارا الخطين المتصلين به، ولا تبقى تيارات الخطوط متساوية ولا تساوي √3 مرة تيار الطور، وتختلف قدرة كل طور. السبب أن تيار كل طور = VL / R فيتغير بتغير المقاومة، وتيار الخط هو الفرق الاتجاهي بين تياري الطورين المتصلين به.' },
+    { q: 'ما هي أسباب حالة عدم الاتزان وما تأثيرها على الشبكة الكهربائية؟',
+      a: 'الأسباب: التوزيع غير المتساوي للأحمال أحادية الطور (المنازل، المكيفات، الإنارة) على الأطوار، وتشغيل أحمال كبيرة أحادية الطور مثل ماكينات اللحام، وانقطاع أحد الموصلات أو احتراق مصهر، وعدم تساوي ممانعات الخطوط أو ملفات المحولات. التأثير: عدم تساوي جهود الأطوار، وزيادة الخسائر والحرارة في المحولات والكابلات، وظهور تيارات تتابع سالب تسخّن المحركات وتقلل عزمها، وعدم الاستفادة من كامل سعة المحول، واحتمال عمل أجهزة الحماية بشكل خاطئ.' }
+  ],
+  solution: [
+    { wires: [['R', 'A1p', 'red'], ['A1n', 'W1i', 'red'], ['W1n', 'N', 'black'], ['S', 'A2p', 'yellow'], ['T', 'A3p', 'blue'],
+      ['W1o', 'A6p', 'red'], ['A6n', 'R1a', 'red'], ['R1b', 'A2n', 'yellow'],
+      ['A2n', 'A7p', 'yellow'], ['A7n', 'R2a', 'yellow'], ['R2b', 'A3n', 'blue'],
+      ['A3n', 'A8p', 'blue'], ['A8n', 'R3a', 'blue'], ['R3b', 'W1o', 'red'],
+      ['V2p', 'R', 'green'], ['V2n', 'S', 'green']], steps: { R1: 4, R2: 4, R3: 4 }, record: true },
+    { steps: { R1: 7 }, record: true }
+  ]
+};
+EXPS.e6 = {
+  title: 'تجربة 6: تحميل محولات التوزيع بأحمال حثية نجمية Y (متزن وغير متزن)',
+  goal: 'دراسة تأثير الحمل الحثي على محولات التوزيع في الشبكات الكهربائية. كل طور فيه مقاومة وملف على التوالي. الأميترات: A1 = Ir، A2 = Is، A3 = It (الشاشات الحمراء الثلاث اليسرى تحت خط النقل)، A4 = In (الأميتر التماثلي بجانب W1)، والواطميتر W1 يعمل كمقياس p.f على خط T.',
+  steps: [
+    { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 / 220 V).', ok: s => s.on },
+    { t: 'صل الدائرة كما في الشكل: R ← A1 ← R1 ← L1، و S ← A2 ← R2 ← L2، و T ← A3 ← R3 ← L3 (الطرف الأيمن لكل مقاومة مع الطرف الأيسر للملف). اربط الأطراف اليمنى للملفات الثلاثة معاً (نقطة النجمة) ثم إلى N عبر A4. ارفع سلكترات المقاومات والملفات عن 0.',
+      ok: s => e6Circuit(s) },
+    { t: 'أدخل مقياس p.f (الواطميتر W1) على خط T بعد A3: من A3 إلى IN، ومن OUT إلى R3، واربط N الواطميتر بـ N المصدر. لاحظ أن p.f أقل من 1 (LAG).',
+      ok: s => e6Circuit(s) && Math.abs(s.w.I - s.m.A3) < 0.02 && s.w.V > 200 && s.w.pf != null && Math.abs(s.w.pf) < 0.97 },
+    { t: 'اربط الفولتميتر V2 بين خطين لقياس VL. أما Vph فتقرأه من شاشات R و S و T أعلى اللوحة.',
+      ok: s => e6Circuit(s) && [['R', 'S'], ['S', 'T'], ['T', 'R']].some(([a, b]) => s.pair('V2p', 'V2n', a, b)) },
+    { t: 'اجعل سلكترات المقاومات الثلاث على نفس الرقم وسلكترات الملفات الثلاثة على نفس الرقم (تيار أقل من 5A)، ولاحظ أن In ≈ 0. اضغط «سجّل القراءات» لحالة الاتزان.',
+      ok: s => e6Circuit(s) && eqRL(s) && s.m.A4 < 0.03 && logOf('e6').some(r => (r.A4 || 0) < 0.03 && r.A1 > 0.05) },
+    { t: 'عند نفس التيار غيّر قيمة المقاومة والمحاثة لطور واحد فقط، ثم اضغط «سجّل القراءات» لحالة عدم الاتزان.',
+      ok: s => e6Circuit(s) && !eqRL(s) && s.m.A4 > 0.05 && logOf('e6').some(r => (r.A4 || 0) > 0.05) }
+  ],
+  done: 'تيار الحمل الحثي يتأخر عن الجهد بزاوية Ø، فمعامل القدرة أقل من 1 (LAG). في حالة الاتزان التيارات الثلاثة متساوية ومزاحة 120° فمجموعها الاتجاهي صفر و In = 0، وعند عدم الاتزان يمر في خط التعادل المجموع الاتجاهي Ir + Is + It (شاهد الرسم الاتجاهي). القدرات لكل طور: الفعالة P = Vph × Iph × cos Ø، وغير الفعالة Q = Vph × Iph × sin Ø، والظاهرة S = Vph × Iph، والكلية بجمع الأطوار الثلاثة، مع S² = P² + Q².',
+  discuss: [
+    { q: 'اذكر الأحمال الحثية المستخدمة في الشبكة الكهربائية.',
+      a: 'المحركات الحثية بأنواعها (المضخات، المراوح، ضواغط المكيفات والثلاجات، محركات المصانع)، والمحولات، والملفات الخانقة لمصابيح الفلورسنت ومصابيح الصوديوم والزئبق، وأفران الحث، وماكينات اللحام، والمرحلات والملفات الكهرومغناطيسية. هذه الأحمال تسحب قدرة غير فعالة Q، فتخفض معامل القدرة وتزيد التيار المسحوب والخسائر وهبوط الجهد في الخطوط والمحولات، ولهذا تُستخدم المتسعات لتحسين معامل القدرة.' }
+  ],
+  solution: [
+    { wires: [['R', 'A1p', 'red'], ['A1n', 'R1a', 'red'], ['R1b', 'L1a', 'red'],
+      ['S', 'A2p', 'yellow'], ['A2n', 'R2a', 'yellow'], ['R2b', 'L2a', 'yellow'],
+      ['T', 'A3p', 'blue'], ['A3n', 'W1i', 'blue'], ['W1o', 'R3a', 'blue'], ['R3b', 'L3a', 'blue'],
+      ['L1b', 'L2b', 'black'], ['L2b', 'L3b', 'black'], ['L3b', 'A4p', 'black'], ['A4n', 'N', 'black'], ['W1n', 'N', 'black'],
+      ['V2p', 'R', 'green'], ['V2n', 'S', 'green']], steps: { R1: 4, R2: 4, R3: 4, L1: 4, L2: 4, L3: 4 }, record: true },
+    { steps: { R1: 7, L1: 7 }, record: true }
+  ]
+};
+// target phase current for exp. 7 = balanced star current recorded in exp. 6 (default 0.55 A at R=4, L=4)
+const starI = () => { const b = (state.logs.e6 || []).find(r => (r.A4 || 0) < 0.03 && r.A1 > 0.05); return b ? b.A1 : 0.55; };
+EXPS.e7 = {
+  title: 'تجربة 7: تحميل محولات التوزيع بأحمال حثية مثلثية Δ (متزن وغير متزن)',
+  goal: 'دراسة تأثير الحمل الحثي بالاتصال المثلثي على محولات التوزيع الكهربائية. كل ضلع في المثلث فيه مقاومة وملف على التوالي. أميترات الخط: A1 = Ir، A2 = Is، A3 = It. أميترات الطور: A6 = Irs، A7 = Ist، A8 = Irt (الشاشات الحمراء تحت خط النقل). الواطميتر W1 يعمل كمقياس p.f على خط R.',
+  steps: [
+    { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 / 220 V).', ok: s => s.on },
+    { t: 'صل الدائرة كما في الشكل: R ← A1، و S ← A2، و T ← A3. اربط كل ضلع من المثلث بين خطين: (A6 ← R1 ← L1) بين R و S، و (A7 ← R2 ← L2) بين S و T، و (A8 ← R3 ← L3) بين T و R. ارفع سلكترات المقاومات والملفات عن 0.',
+      ok: s => e7Circuit(s) },
+    { t: 'أدخل مقياس p.f (الواطميتر W1) على خط R بعد A1: من A1 إلى IN، ومن OUT إلى المثلث، واربط N الواطميتر بـ N المصدر.',
+      ok: s => e7Circuit(s) && Math.abs(s.w.I - s.m.A1) < 0.02 && s.w.V > 200 && s.w.pf != null && Math.abs(s.w.pf) < 0.97 },
+    { t: 'اربط الفولتميتر V2 بين خطين لقياس VL. في الاتصال المثلثي جهد طور الحمل Vph = VL.',
+      ok: s => e7Circuit(s) && [['R', 'S'], ['S', 'T'], ['T', 'R']].some(([a, b]) => s.pair('V2p', 'V2n', a, b)) },
+    { t: 'اجعل الأطوار الثلاثة متساوية بحيث يكون تيار الطور (A6 و A7 و A8) مساوياً لتيار الطور في تجربة 6 بالنجمة (0.55 A إذا استخدمت R = 4 و L = 4 هناك). جرّب سلكترات المقاومات على 2 والملفات على 3. اضغط «سجّل القراءات» لحالة الاتزان.',
+      ok: s => e7Circuit(s) && eqRL(s) && Math.abs(s.m.A6 - starI()) < 0.1 * starI() && logOf('e7').some(r => deltaBal(r) && Math.abs((r.A6 || 0) - starI()) < 0.1 * starI()) },
+    { t: 'عند نفس التيار غيّر قيمة المقاومة والمحاثة لطور واحد فقط، ثم اضغط «سجّل القراءات» لحالة عدم الاتزان.',
+      ok: s => e7Circuit(s) && !eqRL(s) && logOf('e7').some(r => !deltaBal(r) && (r.A6 || 0) > 0.05) }
+  ],
+  done: 'تيار الحمل الحثي يتأخر عن الجهد فمعامل القدرة أقل من 1 (LAG). في المثلث جهد طور الحمل = الجهد الخطي (380 V)، وتيار الخط في حالة الاتزان = √3 × تيار الطور. لنفس تيار الطور، طور المثلث يأخذ قدرة أكبر بـ √3 مرة من طور النجمة لأن جهده أكبر بـ √3 مرة. القدرات لكل طور: P = Vph × Iph × cos Ø، Q = Vph × Iph × sin Ø، S = Vph × Iph، والكلية بجمع الأطوار الثلاثة.',
+  discuss: [
+    { q: 'ما تأثير الحمل الحثي على الشبكة الكهربائية؟',
+      a: 'الحمل الحثي يسحب قدرة غير فعالة Q مع القدرة الفعالة، فينخفض معامل القدرة ويزداد التيار المسحوب لنفس القدرة الفعالة. هذا يزيد خسائر I²R في الخطوط والمحولات، ويزيد هبوط الجهد عند المستهلكين، ويقلل القدرة الفعالة التي يمكن أن تنقلها المحولات والمولدات (لأن سعتها محددة بـ kVA)، ويحتاج كابلات ومعدات أكبر. لهذا تُركَّب متسعات لتعويض القدرة غير الفعالة وتحسين معامل القدرة.' },
+    { q: 'علّق على النتائج السابقة للاتصالين النجمي والمثلثي.',
+      a: 'في النجمي: جهد طور الحمل = VL / √3 = 220 V، وتيار الخط = تيار الطور، ويوجد خط تعادل يحمل تيار عدم الاتزان. في المثلثي: جهد طور الحمل = VL = 380 V، وتيار الخط = √3 × تيار الطور في حالة الاتزان، ولا يوجد خط تعادل فيظهر عدم الاتزان في تيارات الخطوط. لنفس تيار الطور تكون قدرة الحمل المثلثي أكبر بـ √3 مرة، ولنفس الممانعة تكون أكبر بـ 3 مرات. معامل القدرة يعتمد على نسبة المقاومة إلى الممانعة الحثية للحمل فقط وليس على طريقة الربط.' }
+  ],
+  solution: [
+    { wires: [['R', 'A1p', 'red'], ['A1n', 'W1i', 'red'], ['W1n', 'N', 'black'], ['S', 'A2p', 'yellow'], ['T', 'A3p', 'blue'],
+      ['W1o', 'A6p', 'red'], ['A6n', 'R1a', 'red'], ['R1b', 'L1a', 'red'], ['L1b', 'A2n', 'yellow'],
+      ['A2n', 'A7p', 'yellow'], ['A7n', 'R2a', 'yellow'], ['R2b', 'L2a', 'yellow'], ['L2b', 'A3n', 'blue'],
+      ['A3n', 'A8p', 'blue'], ['A8n', 'R3a', 'blue'], ['R3b', 'L3a', 'blue'], ['L3b', 'W1o', 'red'],
+      ['V2p', 'R', 'green'], ['V2n', 'S', 'green']], steps: { R1: 2, R2: 2, R3: 2, L1: 3, L2: 3, L3: 3 }, record: true },
+    { steps: { R1: 4, L1: 4 }, record: true }
+  ]
+};
+function e7Circuit(s) {
+  const feeds = (am, ph) => s.same(am + 'p', ph) || s.same(am + 'n', ph);
+  const leg = (am, r, l) => s.L[r].I > 0.05 && Math.abs(s.L[r].I - s.m[am]) < 0.02 && Math.abs(s.L[l].I - s.L[r].I) < 0.02 && s.same(r + 'b', l + 'a') && s.vd(r + 'a', l + 'b') > 360;
+  return s.on && feeds('A1', 'R') && feeds('A2', 'S') && feeds('A3', 'T') &&
+    leg('A6', 'R1', 'L1') && leg('A7', 'R2', 'L2') && leg('A8', 'R3', 'L3') && s.m.A1 > 0.05 && s.m.A2 > 0.05 && s.m.A3 > 0.05;
+}
+EXPS.e8 = {
+  title: 'تجربة 8: تحميل محولات التوزيع بأحمال سعوية نجمية Y (متزن وغير متزن)',
+  goal: 'دراسة تأثير الحمل السعوي على الشبكات الكهربائية ومدى الاستفادة منه لتحسين أداء المنظومة الكهربائية. كل طور فيه مقاومة ومتسعة على التوالي. الأميترات: A1 = Ir، A2 = Is، A3 = It (الشاشات الحمراء الثلاث اليسرى تحت خط النقل)، A4 = In (الأميتر التماثلي بجانب W1)، والواطميتر W1 يعمل كمقياس p.f على خط T.',
+  steps: [
+    { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 / 220 V).', ok: s => s.on },
+    { t: 'صل الدائرة كما في الشكل: R ← A1 ← R1 ← C1، و S ← A2 ← R2 ← C2، و T ← A3 ← R3 ← C3 (الطرف الأيمن لكل مقاومة مع الطرف الأيسر للمتسعة). اربط الأطراف اليمنى للمتسعات الثلاث معاً (نقطة النجمة) ثم إلى N عبر A4. ارفع سلكترات المقاومات والمتسعات عن 0.',
+      ok: s => starRX(s, 'C') },
+    { t: 'أدخل مقياس p.f (الواطميتر W1) على خط T بعد A3: من A3 إلى IN، ومن OUT إلى R3، واربط N الواطميتر بـ N المصدر. لاحظ أن p.f أقل من 1 ومتقدم (LEAD).',
+      ok: s => starRX(s, 'C') && Math.abs(s.w.I - s.m.A3) < 0.02 && s.w.V > 200 && s.w.pf != null && Math.abs(s.w.pf) < 0.97 && s.w.Q < 0 },
+    { t: 'اربط الفولتميتر V2 بين خطين لقياس VL. أما Vph فتقرأه من شاشات R و S و T أعلى اللوحة.',
+      ok: s => starRX(s, 'C') && [['R', 'S'], ['S', 'T'], ['T', 'R']].some(([a, b]) => s.pair('V2p', 'V2n', a, b)) },
+    { t: 'اجعل سلكترات المقاومات الثلاث على نفس الرقم وسلكترات المتسعات الثلاث على نفس الرقم (تيار أقل من 5A)، ولاحظ أن In ≈ 0. اضغط «سجّل القراءات» لحالة الاتزان.',
+      ok: s => starRX(s, 'C') && eqRX(s, 'C') && s.m.A4 < 0.03 && logOf('e8').some(r => (r.A4 || 0) < 0.03 && r.A1 > 0.05) },
+    { t: 'عند نفس التيار غيّر قيمة المقاومة والمتسعة لطور واحد فقط، ثم اضغط «سجّل القراءات» لحالة عدم الاتزان.',
+      ok: s => starRX(s, 'C') && !eqRX(s, 'C') && s.m.A4 > 0.05 && logOf('e8').some(r => (r.A4 || 0) > 0.05) }
+  ],
+  done: 'تيار الحمل السعوي يتقدم على الجهد بزاوية Ø، فمعامل القدرة أقل من 1 ومتقدم (LEAD)، والقدرة غير الفعالة سالبة (الحمل يولّد قدرة غير فعالة بدل أن يسحبها). في حالة الاتزان In = 0، وعند عدم الاتزان يمر في خط التعادل المجموع الاتجاهي Ir + Is + It (شاهد الرسم الاتجاهي). القدرات لكل طور: P = Vph × Iph × cos Ø، و Q = −Vph × Iph × sin Ø، و S = Vph × Iph. الاستفادة: القدرة غير الفعالة السالبة للمتسعات تعوّض القدرة غير الفعالة الموجبة للأحمال الحثية (كما في تجربة 3)، فيتحسن معامل القدرة ويقل التيار والخسائر وهبوط الجهد في المنظومة.',
+  discuss: [
+    { q: 'اذكر الأحمال السعوية المستخدمة في الشبكة الكهربائية.',
+      a: 'بنوك المتسعات (المكثفات) المستخدمة لتحسين معامل القدرة في المحطات الفرعية والمصانع، والكابلات الأرضية الطويلة وخطوط النقل الطويلة قليلة التحميل (بسبب سعتها الذاتية)، والمحركات التزامنية فوق الإثارة التي تعمل كمكثف متزامن، ومعوضات القدرة غير الفعالة الساكنة (SVC)، ومرشحات المتسعات في مصادر التغذية الإلكترونية. هذه الأحمال تولّد قدرة غير فعالة فتعوّض الأحمال الحثية وترفع معامل القدرة وتحسّن الجهد، لكن زيادتها عند الأحمال الخفيفة ترفع الجهد فوق الحد (تأثير فيرانتي) وقد تسبب رنيناً في الشبكة.' }
+  ],
+  solution: [
+    { wires: [['R', 'A1p', 'red'], ['A1n', 'R1a', 'red'], ['R1b', 'C1a', 'red'],
+      ['S', 'A2p', 'yellow'], ['A2n', 'R2a', 'yellow'], ['R2b', 'C2a', 'yellow'],
+      ['T', 'A3p', 'blue'], ['A3n', 'W1i', 'blue'], ['W1o', 'R3a', 'blue'], ['R3b', 'C3a', 'blue'],
+      ['C1b', 'C2b', 'black'], ['C2b', 'C3b', 'black'], ['C3b', 'A4p', 'black'], ['A4n', 'N', 'black'], ['W1n', 'N', 'black'],
+      ['V2p', 'R', 'green'], ['V2n', 'S', 'green']], steps: { R1: 4, R2: 4, R3: 4, C1: 4, C2: 4, C3: 4 }, record: true },
+    { steps: { R1: 7, C1: 7 }, record: true }
+  ]
+};
+const starIC = () => { const b = (state.logs.e8 || []).find(r => (r.A4 || 0) < 0.03 && r.A1 > 0.05); return b ? b.A1 : 0.55; };
+EXPS.e9 = {
+  title: 'تجربة 9: تحميل محولات التوزيع بأحمال سعوية مثلثية Δ (متزن وغير متزن)',
+  goal: 'دراسة تأثير الحمل السعوي بالاتصال المثلثي على محولات التوزيع الكهربائية. كل ضلع في المثلث فيه مقاومة ومتسعة على التوالي. أميترات الخط: A1 = Ir، A2 = Is، A3 = It. أميترات الطور: A6 = Irs، A7 = Ist، A8 = Irt (الشاشات الحمراء تحت خط النقل). الواطميتر W1 يعمل كمقياس p.f على خط R.',
+  steps: [
+    { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 / 220 V).', ok: s => s.on },
+    { t: 'صل الدائرة كما في الشكل: R ← A1، و S ← A2، و T ← A3. اربط كل ضلع من المثلث بين خطين: (A6 ← R1 ← C1) بين R و S، و (A7 ← R2 ← C2) بين S و T، و (A8 ← R3 ← C3) بين T و R. ارفع سلكترات المقاومات والمتسعات عن 0.',
+      ok: s => deltaRX(s, 'C') },
+    { t: 'أدخل مقياس p.f (الواطميتر W1) على خط R بعد A1: من A1 إلى IN، ومن OUT إلى المثلث، واربط N الواطميتر بـ N المصدر. لاحظ أن p.f متقدم (LEAD).',
+      ok: s => deltaRX(s, 'C') && Math.abs(s.w.I - s.m.A1) < 0.02 && s.w.V > 200 && s.w.pf != null && Math.abs(s.w.pf) < 0.97 && s.w.Q < 0 },
+    { t: 'اربط الفولتميتر V2 بين خطين لقياس VL. في الاتصال المثلثي جهد طور الحمل Vph = VL.',
+      ok: s => deltaRX(s, 'C') && [['R', 'S'], ['S', 'T'], ['T', 'R']].some(([a, b]) => s.pair('V2p', 'V2n', a, b)) },
+    { t: 'اجعل الأطوار الثلاثة متساوية بحيث يكون تيار الطور (A6 و A7 و A8) مساوياً لتيار الطور في تجربة 8 بالنجمة (0.55 A إذا استخدمت R = 4 و C = 4 هناك). جرّب سلكترات المقاومات على 2 والمتسعات على 3. اضغط «سجّل القراءات» لحالة الاتزان.',
+      ok: s => deltaRX(s, 'C') && eqRX(s, 'C') && Math.abs(s.m.A6 - starIC()) < 0.1 * starIC() && logOf('e9').some(r => deltaBal(r) && Math.abs((r.A6 || 0) - starIC()) < 0.1 * starIC()) },
+    { t: 'عند نفس التيار غيّر قيمة المقاومة والمتسعة لطور واحد فقط، ثم اضغط «سجّل القراءات» لحالة عدم الاتزان.',
+      ok: s => deltaRX(s, 'C') && !eqRX(s, 'C') && logOf('e9').some(r => !deltaBal(r) && (r.A6 || 0) > 0.05) }
+  ],
+  done: 'تيار الحمل السعوي يتقدم على الجهد فمعامل القدرة متقدم (LEAD) والقدرة غير الفعالة سالبة. في المثلث جهد طور الحمل = الجهد الخطي (380 V)، وتيار الخط في حالة الاتزان = √3 × تيار الطور. لنفس تيار الطور، طور المثلث يأخذ قدرة أكبر بـ √3 مرة من طور النجمة. القدرات لكل طور: P = Vph × Iph × cos Ø، و Q = −Vph × Iph × sin Ø، و S = Vph × Iph، والكلية بجمع الأطوار الثلاثة.',
+  discuss: [
+    { q: 'ما تأثير الحمل السعوي على الشبكة الكهربائية؟',
+      a: 'الحمل السعوي يولّد قدرة غير فعالة. عند وجوده مع أحمال حثية يعوّض قدرتها غير الفعالة، فيرتفع معامل القدرة ويقل التيار المسحوب والخسائر وهبوط الجهد، وتتحرر سعة من المحولات والمولدات. لكن إذا زاد عن حاجة الأحمال الحثية (خصوصاً في أوقات الحمل الخفيف) يصبح معامل القدرة متقدماً ويرتفع التيار من جديد، ويرتفع الجهد فوق القيمة المقننة (تأثير فيرانتي)، وقد يحدث رنين مع ممانعة الشبكة يضخّم التوافقيات، وتظهر تيارات اندفاع عالية لحظة توصيل المتسعات.' },
+    { q: 'قارن بين الأحمال المقاومية والحثية والسعوية، وما مدى تأثير كل منها على الشبكة الكهربائية؟',
+      a: 'المقاومي: التيار بنفس طور الجهد، p.f = 1، Q = 0، يسحب قدرة فعالة فقط وهو أقل الأحمال تياراً لنفس القدرة (في التجارب 4 و 5: p.f = 1.00). الحثي: التيار يتأخر عن الجهد، p.f أقل من 1 ومتأخر (LAG)، Q موجبة يسحبها من الشبكة، فيزيد التيار والخسائر وهبوط الجهد ويقلل سعة المحولات (في التجارب 6 و 7: p.f ≈ 0.62 إلى 0.72 LAG). السعوي: التيار يتقدم على الجهد، p.f أقل من 1 ومتقدم (LEAD)، Q سالبة يولّدها للشبكة، فيعوّض الأحمال الحثية ويحسّن معامل القدرة والجهد، لكن زيادته ترفع الجهد وقد تسبب رنيناً (في التجارب 8 و 9: p.f ≈ 0.61 إلى 0.72 LEAD). لهذا تصمَّم الشبكة بحيث تُعوَّض الأحمال الحثية بالمتسعات بالقدر المناسب فقط.' }
+  ],
+  solution: [
+    { wires: [['R', 'A1p', 'red'], ['A1n', 'W1i', 'red'], ['W1n', 'N', 'black'], ['S', 'A2p', 'yellow'], ['T', 'A3p', 'blue'],
+      ['W1o', 'A6p', 'red'], ['A6n', 'R1a', 'red'], ['R1b', 'C1a', 'red'], ['C1b', 'A2n', 'yellow'],
+      ['A2n', 'A7p', 'yellow'], ['A7n', 'R2a', 'yellow'], ['R2b', 'C2a', 'yellow'], ['C2b', 'A3n', 'blue'],
+      ['A3n', 'A8p', 'blue'], ['A8n', 'R3a', 'blue'], ['R3b', 'C3a', 'blue'], ['C3b', 'W1o', 'red'],
+      ['V2p', 'R', 'green'], ['V2n', 'S', 'green']], steps: { R1: 2, R2: 2, R3: 2, C1: 3, C2: 3, C3: 3 }, record: true },
+    { steps: { R1: 4, C1: 4 }, record: true }
+  ]
+};
+// delta of R + X legs between lines, each with its phase ammeter (A6, A7, A8)
+function deltaRX(s, X) {
+  const feeds = (am, ph) => s.same(am + 'p', ph) || s.same(am + 'n', ph);
+  const leg = (am, r, x) => s.L[r].I > 0.05 && Math.abs(s.L[r].I - s.m[am]) < 0.02 && Math.abs(s.L[x].I - s.L[r].I) < 0.02 && s.same(r + 'b', x + 'a') && s.vd(r + 'a', x + 'b') > 360;
+  return s.on && feeds('A1', 'R') && feeds('A2', 'S') && feeds('A3', 'T') &&
+    leg('A6', 'R1', X + '1') && leg('A7', 'R2', X + '2') && leg('A8', 'R3', X + '3') && s.m.A1 > 0.05 && s.m.A2 > 0.05 && s.m.A3 > 0.05;
+}
+/* ---------- experiment 11: capacitors improving the power factor of a 3-phase motor ---------- */
+const motorFed = s => s.on && (s.motor === 'fwd' || s.motor === 'rev') &&
+  (s.same('A1n', 'Mo_R') || s.same('A1p', 'Mo_R')) && Math.abs(s.w.I - s.m.A1) < 0.03 && s.w.V > 200 && s.m.A1 > 0.5;
+const e11Base = () => logOf('e11').find(r => r.cstep === 0 && r.A1 > 0.5);
+const capsOn = s => ['C1', 'C2', 'C3'].every(id => s.L[id].I > 0.05) && Math.abs(s.m.A2 - s.L.C1.I) < 0.02 &&
+  s.same('C1b', 'C2b') && s.same('C2b', 'C3b') && (!e11Base() || s.m.A1 < e11Base().A1 - 0.02);
+const capCaseNote = '(الثلاثة على نفس الرقم)';
+EXPS.e11 = {
+  title: 'تجربة 11: الأحمال السعوية وأثرها في تحسين معامل القدرة',
+  goal: 'دراسة تأثير ربط الأحمال السعوية في الشبكة الكهربائية وأثرها في تحسين معامل القدرة. الحمل الحثي هو المحرك الثلاثي M. على خط R: الواطميتر W1 (يقرأ P و p.f) ثم الأميتر A1 (I). أميتر المتسعة Ic هو A2. جهد الطور V يُقرأ من شاشة R أعلى اللوحة.',
+  steps: [
+    { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 V).', ok: s => s.on },
+    { t: 'صل المحرك كما في الشكل: R ← IN للواطميتر W1، و OUT ← (+) A1، و (−) A1 ← طرف R للمحرك M. و S ← طرف S للمحرك، و T ← طرف T للمحرك. اربط N الواطميتر بـ N. تأكد أن المحرك يدور.',
+      ok: s => motorFed(s) },
+    { t: 'سجّل قراءات الأجهزة بدون إضافة الحمل السعوي: اترك سلكترات المتسعات على 0 واضغط «سجّل القراءات».',
+      ok: s => motorFed(s) && !!e11Base() },
+    { t: 'اربط المتسعات الثلاث بشكل نجمة على أطراف المحرك (بعد الأميتر A1): طرف R للمحرك ← (+) A2، و (−) A2 ← الطرف الأيسر لـ C1، وطرف S للمحرك ← C2، وطرف T للمحرك ← C3، والأطراف اليمنى للمتسعات الثلاث معاً. ارفع السلكترات الثلاثة إلى 1 ' + capCaseNote + '.',
+      ok: s => motorFed(s) && capsOn(s) },
+    { t: 'أضف الحمل السعوي بشكل خطوات: ارفع السلكترات الثلاثة معاً إلى 1 ثم 2 ثم 3 ثم 4 ثم 5، واضغط «سجّل القراءات» في كل خطوة. لاحظ نقصان التيار I وزيادة cos Ø بينما P تبقى ثابتة.',
+      ok: () => [1, 2, 3, 4, 5].every(k => logOf('e11').some(r => r.cstep === k && (r.A2 || 0) > 0.05)) }
+  ],
+  done: 'القدرة الفعالة P بقيت ثابتة تقريباً لأن المتسعة لا تستهلك قدرة فعالة والمحرك يعمل بنفس الحمل. القدرة غير الفعالة نقصت من Q1 (المحرك وحده) إلى Q2 = Q1 − Qf، حيث Qf هي القدرة غير الفعالة التي تعطيها المتسعات. لذلك صغرت الزاوية Ø وزاد cos Ø = P / S، ونقصت القدرة الظاهرية S والتيار I المسحوب من الشبكة. شاهد مثلث القدرة. القوانين لكل خطوة: P = Vph × Iph × cos Ø، و Q = Vph × Iph × sin Ø، و S = Vph × Iph، مع sin Ø = √(1 − cos² Ø).',
+  discuss: [
+    { q: 'وضّح الفرق بين القدرة المفاعلة (غير الفعالة) في المحرك والمكثف في ضوء النتائج السابقة.',
+      a: 'المحرك حمل حثي يستهلك قدرة مفاعلة موجبة لتكوين مجاله المغناطيسي، وتياره متأخر عن الجهد (p.f متأخر). المكثف يعطي قدرة مفاعلة سالبة، وتياره متقدم على الجهد بزاوية 90°. عند ربطهما معاً تُطرح قدرة المكثف من قدرة المحرك، ولذلك نقصت Q في الجدول مع كل خطوة إضافة متسعات بينما زاد تيار المتسعة Ic.' },
+    { q: 'ما هو تأثير إضافة الحمل السعوي على القدرة الفعالة؟',
+      a: 'لا تتغير القدرة الفعالة تقريباً، لأن المتسعة المثالية لا تستهلك قدرة فعالة، والمحرك يبقى يعمل بنفس الجهد والحمل الميكانيكي. الذي يتغير هو القدرة غير الفعالة والقدرة الظاهرية والتيار المسحوب من الشبكة ومعامل القدرة.' },
+    { q: 'إلى أي مدى يمكن استخدام المتسعات في تحسين معامل القدرة؟',
+      a: 'يمكن زيادتها حتى يقترب معامل القدرة من 1، وعملياً يُكتفى بقيمة 0.9 إلى 0.95. إذا زادت القدرة المفاعلة للمتسعات عن القدرة المفاعلة للحمل يصبح معامل القدرة متقدماً (LEAD) ويرجع التيار للزيادة، ويرتفع الجهد خصوصاً عند الأحمال الخفيفة، وقد يحدث رنين مع ممانعة الشبكة. كما أن كل زيادة قرب 1 تحتاج متسعات أكبر مقابل فائدة أقل، فالتعويض الكامل غير اقتصادي.' },
+    { q: 'ما الفائدة الاقتصادية من تحسين معامل القدرة للشبكة الكهربائية؟',
+      a: 'نقصان التيار لنفس القدرة الفعالة، فتقل خسائر I²R في الخطوط والمحولات ويقل هبوط الجهد. وتتحرر سعة (kVA) في المولدات والمحولات والكابلات، فيمكن تغذية أحمال إضافية بدون توسعة. ويمكن استخدام كابلات ومعدات أصغر، ويتجنب المشترك غرامات انخفاض معامل القدرة ويقل رسم الطلب الأقصى بالـ kVA في فاتورته.' }
+  ],
+  solution: (() => {
+    const motor = [['R', 'W1i', 'red'], ['W1o', 'A1p', 'red'], ['A1n', 'Mo_R', 'red'], ['S', 'Mo_S', 'yellow'], ['T', 'Mo_T', 'blue'], ['W1n', 'N', 'black']];
+    const caps = [...motor, ['Mo_R', 'A2p', 'red'], ['A2n', 'C1a', 'red'], ['Mo_S', 'C2a', 'yellow'], ['Mo_T', 'C3a', 'blue'], ['C1b', 'C2b', 'black'], ['C2b', 'C3b', 'black']];
+    const st = [{ wires: motor, record: true }];
+    [1, 2, 3, 4, 5].forEach(k => st.push({ wires: caps, steps: { C1: k, C2: k, C3: k }, record: true }));
+    return st;
+  })()
+};
+
+/* ---------- experiment 12: synchronizing a generating station with the bus bars ---------- */
+const gridToPanel = s => ['R', 'S', 'T'].every(p => s.same('SyL_' + p, p)) && s.same('SyN1', 'N');
+EXPS.e12 = {
+  title: 'تجربة 12: تزامن محطات إنتاج الطاقة الكهربائية مع القضبان العمومية',
+  goal: 'التعرف على طريقة إنتاج وتوليد الطاقة الكهربائية، وتعلّم كيفية توصيل محطة التوليد بالقضبان العمومية (B.B). لنجاح التزامن يجب أن يكون جهد المولد مساوياً لجهد الشبكة، وتردده مساوياً لتردد الشبكة، وأن تتطابق الأطوار بين المولد والشبكة. تحكّم بالمولد من بطاقة «تحكم المولد».',
+  noLog: true,
+  steps: [
+    { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (الشبكة الخارجية).', ok: s => s.on },
+    { t: 'صل لوحة التزامن مع الشبكة الخارجية للتعرف على مواصفاتها: R و S و T و N للمصدر ← R و S و T و N يسار لوحة التزامن. لاحظ شاشات الجهد والتردد يسار اللوحة (220 V و 50 Hz).',
+      ok: s => s.on && gridToPanel(s) && s.sync.VL > 200 },
+    { t: 'بعد انتهاء إجراءات الصيانة شغّل المحطة: اضغط «تشغيل المولد» في بطاقة تحكم المولد، ثم صل أطراف المولد R و S و T (بجانب علامة DANGER) إلى R و S و T يمين لوحة التزامن. لاحظ جهد المولد وتردده على الشاشات يمين اللوحة.',
+      ok: s => gridToPanel(s) && gen.running && s.sync.genSide && s.sync.VG > 50 },
+    { t: 'حقق شروط التزامن: اضبط الإثارة حتى يتساوى الجهدان، واضبط سرعة التوربين حتى يقترب التردد من 50 Hz (فرق أقل من 0.2 Hz)، وتأكد أن تتابع الأطوار صحيح. لاحظ المصباح الأوسط: يضيء وينطفئ أبطأ كلما اقترب التردد.',
+      ok: s => s.sync.both && s.sync.genSide && Math.abs(s.sync.VG - s.sync.VL) <= 11 && Math.abs(s.sync.df) <= 0.2 && s.sync.seqOK },
+    { t: 'في اللحظة التي ينطفئ فيها المصباح الأوسط (مؤشر مقياس التزامن عند 0°) اجعل مفتاح التوصيل الرئيسي في اللوحة على حالة on: اضغط على السلكتر الدوّار أسفل يمين لوحة التزامن.',
+      ok: () => gen.locked && state.syncClosed }
+  ],
+  done: 'تم ربط المولد بالقضبان العمومية بنجاح. بعد التزامن يصبح تردد المولد مفروضاً من الشبكة (50 Hz)، وزيادة سرعة التوربين لا ترفع التردد بل تزيد زاوية القدرة فيغذي المولد الشبكة بقدرة فعالة، وزيادة الإثارة تجعله يغذيها بقدرة غير فعالة. جرّب ذلك وراقب القدرة في بطاقة تحكم المولد.',
+  discuss: [
+    { q: 'كيف تستدل على اختلاف الأطوار بين المحطة والشبكة وكيفية معالجتها؟',
+      a: 'بالمصابيح الموصولة بين طرفي مفتاح التوصيل: إذا كانت الأطوار منطبقة ينطفئ المصباح، وكلما زاد فرق الطور زادت إضاءته، وتكرار الإضاءة والانطفاء يساوي فرق التردد. وإذا استُخدم مصباح لكل طور فإن المصابيح الثلاثة تضيء وتنطفئ معاً عندما يكون تتابع الأطوار صحيحاً، أما إذا أضاءت بالتتابع (كأن الضوء يدور) فتتابع الأطوار معكوس. ويُستخدم أيضاً جهاز مقياس التزامن (Synchroscope) الذي يدور مؤشره نحو FAST أو SLOW. المعالجة: إذا كان التتابع معكوساً يُبدَّل طرفان من أطراف المولد، وإذا كان فرق الطور فقط نضبط سرعة التوربين قليلاً ونغلق المفتاح لحظة انطفاء المصباح (المؤشر عند 0°).' },
+    { q: 'لماذا تتم عملية المطاورة في محطات التوليد الكهربائية؟',
+      a: 'لربط عدة مولدات ومحطات على التوازي فتزداد القدرة المتاحة لمواجهة زيادة الحمل، ولتشغيل عدد من المولدات يناسب الحمل في كل وقت فتعمل بكفاءة عالية، ولإمكان إخراج مولد للصيانة دون قطع التغذية، ولتوزيع الحمل بين المحطات، ولربط المحطات بالشبكة الوطنية فتزداد موثوقية التغذية واستقرار الجهد والتردد.' },
+    { q: 'ماذا يحدث إن لم تتم عملية المطاورة بنجاح؟',
+      a: 'لحظة الإغلاق يمر تيار كبير جداً بين المولد والشبكة (قد يصل إلى عدة أضعاف التيار المقنن)، فتنشأ عزوم ميكانيكية شديدة على عمود المولد والتوربين قد تتلف الاقتران أو العمود، وتسخن الملفات وتتعرض لقوى كهرومغناطيسية كبيرة تتلف العزل. وتعمل أجهزة الحماية وتفصل القواطع، ويضطرب جهد وتردد الشبكة وقد يحدث انقطاع، وإذا كانت سرعة المولد أقل من اللازم قد يسحب قدرة من الشبكة ويعمل كمحرك.' }
+  ],
+  solution: [
+    { wires: [['R', 'SyL_R', 'red'], ['S', 'SyL_S', 'yellow'], ['T', 'SyL_T', 'blue'], ['N', 'SyN1', 'black'],
+      ['Gen_R', 'SyG_R', 'red'], ['Gen_S', 'SyG_S', 'yellow'], ['Gen_T', 'SyG_T', 'blue']], run12: true }
+  ]
+};
+
+/* ---------- experiment 10: load curve (simulated experiment clock) ---------- */
+const E10 = { simT: 0, running: false, speed: 60, kwh0: null, msg: '' };
+const E10_TARGETS = [[1, 2, 3], [3, 2, 1], null];
+const CASE_NAMES = ['الأولى', 'الثانية', 'الثالثة'];
+const e10Rows = () => logOf('e10');
+const casesOf = () => [0, 1, 2].map(c => e10Rows().filter(r => r.case === c));
+const near = (a, b) => Math.abs(a - b) < 0.15;
+function e10Circuit(s) {
+  const loadI = ['R1', 'R2', 'R3'].reduce((a, id) => a + s.L[id].I, 0);
+  const K = s.wm.K1;
+  return s.on && s.same('K1i', 'R') && K.I > 0.05 && Math.abs(K.I - s.m.A1) < 0.03 && Math.abs(s.w.I - s.m.A1) < 0.03 &&
+    K.V > 200 && s.w.V > 200 && Math.abs(loadI - s.m.A1) < 0.03 && s.m.V2 > 200;
+}
+EXPS.e10 = {
+  title: 'تجربة 10: منحنى الحمل (Load curve)',
+  goal: 'رسم منحنى الحمل، ودراسة التأثير السلبي لأقصى حمل على الشبكة الكهربائية والطرق اللازمة لتشتيت حمل الذروة. الدائرة أحادية الطور 220 V: عداد الطاقة K.W.H (K1) ثم الواطميتر W1 (يقرأ P و p.f) ثم الأميتر A1 ثم الحمل المقاومي، والفولتميتر V2 على طرفي الحمل. الحمل المتغير R هو المقاومات R1 و R2 و R3 على التوازي، وكل خطوة في أي سلكتر تضيف 0.25 A.',
+  steps: [
+    { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر.', ok: s => s.on },
+    { t: 'صل الدائرة كما في الشكل: R ← IN لعداد K.W.H، و OUT ← IN للواطميتر W1، و OUT ← (+) A1، و (−) A1 ← الأطراف اليسرى للمقاومات R1 و R2 و R3، والأطراف اليمنى ← N. اربط طرف N لعداد K.W.H وللواطميتر بـ N، واربط V2 على طرفي الحمل. ارفع سلكتر R1 إلى 4 (تيار 1 A).',
+      ok: s => e10Circuit(s) },
+    { t: 'سجّل قراءة K.W.H قبل التشغيل: بعد ضبط التيار على 1 A اضغط «ابدأ المؤقت» في بطاقة «ساعة التجربة». كل 5 دقائق من وقت التجربة تُسجَّل القراءات تلقائياً ويتوقف المؤقت.',
+      ok: () => E10.kwh0 != null },
+    { t: 'الحالة الأولى (تيارات تصاعدية): 1 A ثم 2 A ثم 3 A، خمس دقائق لكل قيمة. مثلاً: R1 على 4، ثم R2 على 4 أيضاً، ثم R3 على 4 أيضاً.',
+      ok: () => { const c = casesOf()[0]; return c.length === 3 && c.every((r, k) => near(r.I, 1 + k)); } },
+    { t: 'الحالة الثانية (تيارات تنازلية): 3 A ثم 2 A ثم 1 A.',
+      ok: () => { const c = casesOf()[1]; return c.length === 3 && c.every((r, k) => near(r.I, 3 - k)); } },
+    { t: 'الحالة الثالثة (تيارات متفرقة): ثلاث قيم مختلفة بترتيب غير تصاعدي وغير تنازلي، مثل 2 A ثم 1 A ثم 3 A.',
+      ok: () => {
+        const c = casesOf()[2]; if (c.length !== 3) return false;
+        const I = c.map(r => r.I), up = I[0] < I[1] && I[1] < I[2], down = I[0] > I[1] && I[1] > I[2];
+        return I.every(v => v > 0.3) && !up && !down && Math.max(...I) - Math.min(...I) > 0.4;
+      } }
+  ],
+  done: 'منحنى الحمل يبيّن كيف تتغير القدرة المسحوبة مع الوقت. القدرة المتوسطة = الطاقة (kWh) ÷ الزمن (h). معامل الحمل = القدرة المتوسطة ÷ أقصى حمل، وكلما اقترب من 1 كان استغلال المحطات والمعدات أفضل. معامل التشتت = مجموع أقصى أحمال المنحنيات ÷ أقصى حمل لمجموع المنحنيات، وهو دائماً أكبر من 1 أو يساويه لأن أقصى أحمال المستهلكين لا تحدث كلها في نفس الوقت. شاهد القيم المحسوبة من قراءاتك في بطاقة «منحنى الحمل».',
+  discuss: [
+    { q: 'ما هي الأضرار المترتبة على أقصى حمل (حمل الذروة)، وما الكيفية التي يتم بها تشتيت هذا الحمل؟',
+      a: 'الأضرار: يجب بناء قدرة توليد ونقل وتوزيع تكفي لأقصى حمل رغم أنها تُستخدم لساعات قليلة، فترتفع الكلفة الرأسمالية وينخفض معامل الحمل. وتُشغَّل في الذروة وحدات توليد سريعة الإقلاع مكلفة وأقل كفاءة (غازية وديزل). وتزداد الخسائر وهبوط الجهد، وتُحمَّل المحولات والكابلات فوق طاقتها فتسخن ويقل عمرها، وقد يُلجأ إلى القطع المبرمج. طرق التشتيت: تعرفة حسب وقت الاستخدام تجعل الطاقة أغلى في الذروة، ونقل الأحمال المرنة (ضخ المياه، التسخين، الشحن) إلى خارج الذروة، وتخزين الطاقة (محطات الضخ والتخزين والبطاريات)، وعقود الأحمال القابلة للقطع مع المصانع، وتوعية المستهلكين، وتوزيع أوقات تشغيل الأحمال الكبيرة.' },
+    { q: 'اذكر أهم أنواع التسعيرات المستخدمة عملياً في شبكات توزيع الطاقة الكهربائية.',
+      a: 'التعرفة الثابتة (سعر واحد لكل kWh)، والتعرفة بالشرائح التصاعدية (يرتفع سعر kWh كلما زاد الاستهلاك، وتُستخدم للقطاع السكني)، والتعرفة ذات الجزأين (رسم على أقصى طلب kW أو kVA مضافاً إليه سعر الطاقة kWh، للمشتركين الصناعيين الكبار)، والتعرفة حسب وقت الاستخدام (سعر أعلى في ساعات الذروة وأقل خارجها)، وتعرفة معامل القدرة (غرامة عند انخفاض p.f عن حد معين)، والتعرفة المسبقة الدفع. وتختلف الأسعار حسب فئة المشترك: سكني، تجاري، صناعي، زراعي، حكومي.' },
+    { q: 'ما المقصود بالحمل الأساس؟',
+      a: 'الحمل الأساس هو أقل حمل يبقى موجوداً على الشبكة طوال اليوم، أي الجزء السفلي الثابت من منحنى الحمل. تغذيه محطات تعمل بشكل مستمر وبكفاءة عالية وكلفة تشغيل منخفضة (البخارية والنووية والكهرومائية)، أما الجزء المتغير فوقه (الحمل المتوسط وحمل الذروة) فتغذيه محطات أسرع في الإقلاع والإيقاف مثل الغازية والديزل ومحطات الضخ والتخزين.' }
+  ],
+  solution: [
+    { wires: [['R', 'K1i', 'red'], ['K1o', 'W1i', 'red'], ['W1o', 'A1p', 'red'], ['A1n', 'R1a', 'red'], ['R1a', 'R2a', 'red'], ['R2a', 'R3a', 'red'],
+      ['R1b', 'N', 'black'], ['R2b', 'R1b', 'black'], ['R3b', 'R2b', 'black'], ['K1n', 'N', 'black'], ['W1n', 'N', 'black'],
+      ['V2p', 'R1a', 'green'], ['V2n', 'R1b', 'green']], steps: { R1: 4 },
+      run10: [{ R2: 0, R3: 0 }, { R2: 4, R3: 0 }, { R2: 4, R3: 4 }, { R2: 4, R3: 4 }, { R2: 4, R3: 0 }, { R2: 0, R3: 0 }, { R2: 4, R3: 0 }, { R2: 0, R3: 0 }, { R2: 4, R3: 4 }] }
+  ]
+};
+function e10Reset() { E10.simT = 0; E10.running = false; E10.kwh0 = null; E10.msg = ''; }
+function e10Record() {
+  const rows = e10Rows(), n = rows.length;
+  if (n >= 9 || !last) return;
+  rows.push({ case: Math.floor(n / 3), Tabs: (n % 3 + 1) * 5, I: last.m.A1, PF: last.w.pf, P: last.w.P, KWH: state.kwh, V: last.m.V2, kwh0: E10.kwh0 });
+  const m = n + 1;
+  if (m >= 9) E10.msg = 'اكتملت قراءات الحالات الثلاث. شاهد منحنى الحمل والحسابات.';
+  else {
+    const c = Math.floor(m / 3), k = m % 3, T = E10_TARGETS[c];
+    E10.msg = `سُجّلت القراءة ${m} من 9. ` + (k === 0 ? `ابدأ الحالة ${CASE_NAMES[c]}: ` : '') +
+      (T ? `اضبط التيار على ${T[k]} A` : 'اضبط تياراً مختلفاً (متفرقاً)') + ' ثم اضغط «استمرار».';
+  }
+}
+// star of R + X legs (X = 'L' inductors or 'C' capacitors), star point to N through A4
+function starRX(s, X) {
+  const feeds = (am, ph) => s.same(am + 'p', ph) || s.same(am + 'n', ph);
+  const leg = (am, r, x) => s.L[r].I > 0.05 && Math.abs(s.L[r].I - s.m[am]) < 0.02 && Math.abs(s.L[x].I - s.L[r].I) < 0.02 && s.same(r + 'b', x + 'a');
+  return s.on && feeds('A1', 'R') && feeds('A2', 'S') && feeds('A3', 'T') &&
+    leg('A1', 'R1', X + '1') && leg('A2', 'R2', X + '2') && leg('A3', 'R3', X + '3') &&
+    s.same(X + '1b', X + '2b') && s.same(X + '2b', X + '3b') && s.pair('A4p', 'A4n', X + '1b', 'N');
+}
+const eqRX = (s, X) => equalSteps(s) && s.st[X + '1'] === s.st[X + '2'] && s.st[X + '2'] === s.st[X + '3'];
+function e6Circuit(s) {
+  const feeds = (am, ph) => s.same(am + 'p', ph) || s.same(am + 'n', ph);
+  const leg = (am, r, l) => s.L[r].I > 0.05 && Math.abs(s.L[r].I - s.m[am]) < 0.02 && Math.abs(s.L[l].I - s.L[r].I) < 0.02 && s.same(r + 'b', l + 'a');
+  return s.on && feeds('A1', 'R') && feeds('A2', 'S') && feeds('A3', 'T') &&
+    leg('A1', 'R1', 'L1') && leg('A2', 'R2', 'L2') && leg('A3', 'R3', 'L3') &&
+    s.same('L1b', 'L2b') && s.same('L2b', 'L3b') && s.pair('A4p', 'A4n', 'L1b', 'N');
+}
+const eqRL = s => equalSteps(s) && s.st.L1 === s.st.L2 && s.st.L2 === s.st.L3;
+function e5Circuit(s) {
+  const feeds = (am, ph) => s.same(am + 'p', ph) || s.same(am + 'n', ph);
+  const meas = (am, ld) => s.L[ld].I > 0.05 && Math.abs(s.L[ld].I - s.m[am]) < 0.02 && s.L[ld].V > 360;
+  return s.on && feeds('A1', 'R') && feeds('A2', 'S') && feeds('A3', 'T') &&
+    meas('A6', 'R1') && meas('A7', 'R2') && meas('A8', 'R3') && s.m.A1 > 0.05 && s.m.A2 > 0.05 && s.m.A3 > 0.05;
+}
+const deltaBal = r => { const v = [r.A6 || 0, r.A7 || 0, r.A8 || 0]; return Math.max(...v) - Math.min(...v) < 0.02; };
+function e4Circuit(s) {
+  const feeds = (am, ph) => s.same(am + 'p', ph) || s.same(am + 'n', ph);
+  const meas = (am, ld) => s.L[ld].I > 0.05 && Math.abs(s.L[ld].I - s.m[am]) < 0.02;
+  return s.on && feeds('A1', 'R') && feeds('A2', 'S') && feeds('A3', 'T') &&
+    meas('A1', 'R1') && meas('A2', 'R2') && meas('A3', 'R3') &&
+    s.same('R1b', 'R2b') && s.same('R2b', 'R3b') && s.pair('A4p', 'A4n', 'R1b', 'N');
+}
+const equalSteps = s => s.st.R1 === s.st.R2 && s.st.R2 === s.st.R3;
+const logOf = exp => state.logs[exp] || (state.logs[exp] = []);
+function ctx(r) {
+  const same = (a, b) => r.root[a] === r.root[b];
+  return { on: state.on, m: r.m, w: r.w, wm: r.wm, L: r.load, st: state.steps, same, vd: r.vd, motor: r.motor, sync: r.sync, pair: (p, n, x, y) => (same(p, x) && same(n, y)) || (same(p, y) && same(n, x)) };
+}
+
+/* ---------- UI references ---------- */
+const $ = id => document.getElementById(id);
+const expSelect = $('exp-select');
+const expNum = k => k === 'free' ? -1 : +k.slice(1);
+Object.entries(EXPS).sort((a, b) => expNum(a[0]) - expNum(b[0])).forEach(([k, e]) => { const o = document.createElement('option'); o.value = k; o.textContent = e.title; expSelect.appendChild(o); });
+if (!EXPS[state.exp]) state.exp = 'free';
+expSelect.value = state.exp;
+
+const sw = $('swatches');
+Object.keys(COLORS).forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'sw'; b.style.background = COLORS[c]; b.setAttribute('role', 'radio');
+  b.setAttribute('aria-label', COLOR_NAMES[c]); b.title = COLOR_NAMES[c]; b.dataset.c = c;
+  b.addEventListener('click', () => { state.color = c; renderSwatches(); save(); });
+  sw.appendChild(b);
+});
+function renderSwatches() { sw.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-checked', String(b.dataset.c === state.color))); }
+
+/* ---------- interaction ---------- */
+let last = null, drag = null, pending = null;
+function svgPt(e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+function termAt(e) { const t = document.elementFromPoint(e.clientX, e.clientY); const g = t && t.closest ? t.closest('[data-tid]') : null; return g ? g.dataset.tid : null; }
+function wirePath(x1, y1, x2, y2) {
+  const d = Math.hypot(x2 - x1, y2 - y1), sag = Math.min(60, d * 0.2) + 6;
+  return `M${x1} ${y1} Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + sag} ${x2} ${y2}`;
+}
+function drawTemp(pt) {
+  gTemp.textContent = '';
+  gTerms.querySelectorAll('.term.src').forEach(t => t.classList.remove('src'));
+  const src = drag ? drag.from : pending;
+  if (!src) return;
+  const t = TERMS[src];
+  const tg = gTerms.querySelector(`[data-tid="${src}"]`); if (tg) tg.classList.add('src');
+  if (pt) el('path', { d: wirePath(t.x, t.y, pt.x, pt.y), class: 'temp', stroke: COLORS[state.color] }, gTemp);
+}
+function addWire(a, b) {
+  if (a === b) return;
+  if (state.wires.some(w => (w.a === a && w.b === b) || (w.a === b && w.b === a))) return;
+  pushUndo();
+  state.wires.push({ a, b, c: state.color });
+  state.sel = null;
+  update();
+}
+function selectWire(i) { state.sel = i; renderWires(); $('del-wire').disabled = i == null; }
+function deleteSelected() { if (state.sel == null) return; pushUndo(); state.wires.splice(state.sel, 1); state.sel = null; update(); }
+
+gTerms.addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-tid]'); if (!g) return;
+  if (!e.isPrimary || pinch) { drag = null; pending = null; drawTemp(); return; }   // second finger = pinch zoom, not a wire
+  e.preventDefault(); e.stopPropagation();
+  const id = g.dataset.tid;
+  if (pending && pending !== id) { const p = pending; pending = null; drawTemp(); addWire(p, id); return; }
+  if (pending === id) { pending = null; drawTemp(); return; }
+  drag = { from: id, moved: false, sx: e.clientX, sy: e.clientY };
+  drawTemp(svgPt(e));
+});
+window.addEventListener('pointermove', e => {
+  if (drag) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) drag.moved = true; drawTemp(svgPt(e)); }
+  else if (pending) drawTemp(svgPt(e));
+});
+window.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const from = drag.from, moved = drag.moved; drag = null;
+  const to = termAt(e);
+  if (to && to !== from) { drawTemp(); addWire(from, to); return; }
+  if (!moved) { pending = from; drawTemp(svgPt(e)); return; }
+  drawTemp();
+});
+gWires.addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-wi]'); if (!g) return;
+  e.stopPropagation();
+  selectWire(+g.dataset.wi);
+});
+svg.addEventListener('pointerdown', e => {
+  if (e.target.closest('[data-tid]') || e.target.closest('[data-wi]') || e.target.closest('.clickable')) return;
+  pending = null; drawTemp(); if (state.sel != null) selectWire(null);
+});
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && zoomId) { closeZoom(); return; }
+  if (e.key === 'Escape') { pending = null; drag = null; drawTemp(); selectWire(null); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && state.sel != null && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); deleteSelected(); }
+});
+$('del-wire').addEventListener('click', deleteSelected);
+$('clear-wires').addEventListener('click', () => { if (state.wires.length) pushUndo(); state.wires = []; state.sel = null; update(); });
+$('ghost-wires').addEventListener('click', e => {
+  const on = svg.classList.toggle('ghost');
+  e.currentTarget.setAttribute('aria-pressed', String(on));
+});
+
+function toggleBreaker() {
+  if (state.on) state.on = false;
+  else { state.on = true; state.tripped = false; $('fault').hidden = true; }
+  update();
+}
+function toggleSync() {
+  if (state.syncClosed) {
+    state.syncClosed = false;
+    if (gen.locked) { gen.locked = false; gen.msg = 'فُصل المولد عن الشبكة.'; }
+    update(); return;
+  }
+  const sy = last && last.sync;
+  if (sy && sy.both && sy.genSide) {
+    const fails = syncFails(sy);
+    if (fails.length) {   // closing out of synchronism: large current surge, protection trips
+      state.on = false; state.tripped = true; gen.locked = false;
+      $('fault-msg').textContent = 'فشلت عملية التزامن: ' + fails.join('، ') + '. لحظة إغلاق المفتاح مرّ تيار كبير بين المولد والشبكة ففصلت الحماية. اضبط الشروط، ثم أغلق المفتاح عندما ينطفئ المصباح الأوسط.';
+      $('fault').hidden = false;
+      gen.msg = 'فشل التزامن: ' + fails.join('، ') + '.';
+      update(); return;
+    }
+    gen.locked = true;
+    gen.msg = 'تم التزامن بنجاح. المولد الآن مربوط بالقضبان العمومية. ارفع سرعة التوربين قليلاً ليغذي الشبكة بقدرة فعالة، أو ارفع الإثارة ليغذيها بقدرة غير فعالة.';
+  }
+  state.syncClosed = true; update();
+}
+function turnKnob(id, d) { pushUndo(); state.steps[id] = (state.steps[id] + d + NSTEPS) % NSTEPS; update(); }
+$('fault-ok').addEventListener('click', () => { $('fault').hidden = true; });
+
+// choosing an experiment draws its circuit on the board (breaker off, nothing recorded)
+function loadExpCircuit() {
+  const ex = EXPS[state.exp]; if (!ex || !ex.solution) return;
+  const stages = Array.isArray(ex.solution) ? ex.solution : [ex.solution];
+  const full = [...stages].reverse().find(st => st.wires);
+  if (!full) return;
+  if (state.wires.length) pushUndo();
+  state.wires = full.wires.map(([a, b, c]) => ({ a, b, c }));
+  LOADS.forEach(L => state.steps[L.id] = 0);
+  Object.assign(state.steps, stages[0].steps || {});
+  state.sel = null; state.on = false; state.tripped = false; state.syncClosed = false;
+  gen.locked = false; gen.running = false; gen.msg = '';
+  $('fault').hidden = true;
+  update();
+}
+function loadFreeBoard() {
+  if (state.wires.length) pushUndo();
+  state.wires = JSON.parse(JSON.stringify(freeBoard.wires || []));
+  LOADS.forEach(L => state.steps[L.id] = 0);
+  Object.assign(state.steps, freeBoard.steps || {});
+  state.sel = null; state.on = false; state.tripped = false; state.syncClosed = false;
+  gen.locked = false; gen.running = false; gen.msg = '';
+  $('fault').hidden = true;
+  update();
+}
+expSelect.addEventListener('change', () => {
+  E10.running = false;
+  if (state.exp === 'free') freeBoard = { wires: JSON.parse(JSON.stringify(state.wires)), steps: { ...state.steps } };
+  state.exp = expSelect.value;
+  if (state.exp === 'free') loadFreeBoard(); else loadExpCircuit(); renderLog(); renderExp(); checkExp(); drawPhasor(last); renderClock(); drawCurve(); renderGen(last); renderRen(last); save(); });
+$('exp-reset').addEventListener('click', () => {
+  pushUndo();
+  progress[state.exp] = []; state.logs[state.exp] = []; if (state.exp === 'e10') e10Reset(); renderLog(); renderClock(); drawCurve();
+  state.wires = []; state.sel = null; state.on = false; state.tripped = false; state.syncClosed = false; $('fault').hidden = true;
+  gen.running = false; gen.locked = false; gen.msg = '';
+  LOADS.forEach(L => state.steps[L.id] = 0);
+  update();
+  loadExpCircuit();   // start again from the experiment's circuit, breaker off
+});
+$('exp-solve').addEventListener('click', () => {
+  pushUndo();
+  const ex = EXPS[state.exp]; if (!ex.solution) return;
+  progress[state.exp] = [];
+  LOADS.forEach(L => state.steps[L.id] = 0);
+  state.sel = null; state.on = true; state.tripped = false; state.syncClosed = false; $('fault').hidden = true;
+  gen.running = false; gen.locked = false; gen.msg = '';
+  const stages = Array.isArray(ex.solution) ? ex.solution : [ex.solution];
+  if (stages.some(st => st.record || st.run10)) state.logs[state.exp] = [];
+  stages.forEach(st => {
+    if (st.wires) state.wires = st.wires.map(([a, b, c]) => ({ a, b, c }));
+    Object.assign(state.steps, st.steps || {});
+    update();
+    if (st.record) { recordRow(); update(); }
+    if (st.run12) {   // bring the generator to the grid's voltage and frequency, close at zero phase angle
+      gen.running = true; gen.f = 50.05; gen.v = 220; gen.ang = 1;
+      $('gen-f').value = gen.f; $('gen-v').value = gen.v;
+      update(); toggleSync();
+    }
+    if (st.run10) {   // play the whole load-curve run: 9 readings, 5 minutes each
+      e10Reset(); E10.kwh0 = state.kwh;
+      st.run10.forEach(cfg => {
+        Object.assign(state.steps, cfg); update();
+        state.kwh += Math.max(0, last.wm.K1.P) * 300 / 3.6e6; E10.simT += 300;
+        e10Record(); update();
+      });
+      renderKwh(); renderClock(); drawCurve();
+    }
+  });
+  renderLog();
+});
+
+/* ---------- readings log ---------- */
+function recordRow() {
+  if (!last) return;
+  const m = last.m;
+  const ph = state.on ? last.phV : { R: 0, S: 0, T: 0 };
+  logOf(state.exp).push({ V1: m.V1, V2: m.V2, A1: m.A1, A2: m.A2, A3: m.A3, A4: m.A4, A5: m.A5, A6: m.A6, A7: m.A7, A8: m.A8, P: last.w.P, PF: last.w.pf, Qs: last.w.Q < 0 ? -1 : 1, cstep: state.steps.C1 === state.steps.C2 && state.steps.C2 === state.steps.C3 ? state.steps.C1 : null, Vph: ph.R, VphS: ph.S, VphT: ph.T });
+}
+$('log-add').addEventListener('click', () => { recordRow(); renderLog(); checkExp(); drawPhasor(last); save(); });
+$('log-clear').addEventListener('click', () => { state.logs[state.exp] = []; progress[state.exp] = []; if (state.exp === 'e10') e10Reset(); renderLog(); checkExp(); renderClock(); drawCurve(); save(); });
+
+const f1 = v => v.toFixed(1), f2 = v => v.toFixed(2);
+const pfOf = r => r.PF == null ? null : Math.abs(r.PF);
+const vph = (r, k = 'Vph') => r[k] != null ? r[k] : r.V1;
+const pCalc = (r, I, k) => pfOf(r) == null ? '—' : f1(vph(r, k) * I * pfOf(r));
+const LOG_COLS = {
+  default: [['Vph', r => f1(vph(r))], ['V2', r => f1(r.V2)], ['A1', r => f2(r.A1)], ['A2', r => f2(r.A2)], ['A3', r => f2(r.A3)], ['A4', r => f2(r.A4 || 0)],
+    ['P (W)', r => f1(r.P)], ['PF', r => pfOf(r) == null ? '—' : f2(pfOf(r))]],
+  e4: [['الحمل Y', r => (r.A4 || 0) < 0.03 ? 'متزن' : 'غير متزن'], ['Ir (A)', r => f2(r.A1)], ['Is (A)', r => f2(r.A2)], ['It (A)', r => f2(r.A3)], ['In (A)', r => f2(r.A4 || 0)],
+    ['VL (V)', r => f1(r.V2)], ['Vph (V)', r => f1(vph(r))], ['p.f', r => pfOf(r) == null ? '—' : f2(pfOf(r))],
+    ['Pr (W)', r => pCalc(r, r.A1, 'Vph'), true], ['Ps (W)', r => pCalc(r, r.A2, 'VphS'), true], ['Pt (W)', r => pCalc(r, r.A3, 'VphT'), true]],
+  e5: [['الحمل Δ', r => deltaBal(r) ? 'متزن' : 'غير متزن'], ['Ir (A)', r => f2(r.A1)], ['Is (A)', r => f2(r.A2)], ['It (A)', r => f2(r.A3)],
+    ['Irs (A)', r => f2(r.A6 || 0)], ['Ist (A)', r => f2(r.A7 || 0)], ['Irt (A)', r => f2(r.A8 || 0)],
+    ['VL (V)', r => f1(r.V2)], ['VPh (V)', r => f1(r.V2)], ['p.f', r => pfOf(r) == null ? '—' : f2(pfOf(r))],
+    ['Pr (W)', r => dP(r, r.A6), true], ['Ps (W)', r => dP(r, r.A7), true], ['Pt (W)', r => dP(r, r.A8), true]]
+};
+// inductive star: per-phase P from the table, plus three-phase totals P, Q, S
+// Q is negative for a leading (capacitive) load
+const sinOf = r => pfOf(r) == null ? null : (r.Qs < 0 ? -1 : 1) * Math.sqrt(Math.max(0, 1 - pfOf(r) ** 2));
+const tot = (r, f) => pfOf(r) == null ? '—' : f1(['Vph', 'VphS', 'VphT'].reduce((a, k, i) => a + vph(r, k) * ([r.A1, r.A2, r.A3][i] || 0) * f(r), 0));
+LOG_COLS.e6 = [['الحمل Y', r => (r.A4 || 0) < 0.03 ? 'متزن' : 'غير متزن'], ['Ir (A)', r => f2(r.A1)], ['Is (A)', r => f2(r.A2)], ['It (A)', r => f2(r.A3)], ['In (A)', r => f2(r.A4 || 0)],
+  ['VL (V)', r => f1(r.V2)], ['Vph (V)', r => f1(vph(r))], ['p.f', r => pfOf(r) == null ? '—' : f2(pfOf(r))],
+  ['Pr (W)', r => pCalc(r, r.A1, 'Vph'), true], ['Ps (W)', r => pCalc(r, r.A2, 'VphS'), true], ['Pt (W)', r => pCalc(r, r.A3, 'VphT'), true],
+  ['P كلي (W)', r => tot(r, pfOf), true], ['Q كلي (VAR)', r => tot(r, sinOf), true], ['S كلي (VA)', r => tot(r, () => 1), true]];
+// delta: each load phase sees the line voltage, P = VL × Iph × p.f
+const dP = (r, I) => pfOf(r) == null ? '—' : f1(r.V2 * (I || 0) * pfOf(r));
+LOG_COLS.e8 = LOG_COLS.e6.map(c => c[0] === 'الحمل Y' ? ['الحمل السعوي Y', c[1]] : c);
+const dTot = (r, f) => pfOf(r) == null ? '—' : f1([r.A6, r.A7, r.A8].reduce((a, I) => a + r.V2 * (I || 0) * f(r), 0));
+LOG_COLS.e7 = [...LOG_COLS.e5.map(c => c[0] === 'الحمل Δ' ? ['الحمل الحثي Δ', c[1]] : c),
+  ['P كلي (W)', r => dTot(r, pfOf), true], ['Q كلي (VAR)', r => dTot(r, sinOf), true], ['S كلي (VA)', r => dTot(r, () => 1), true]];
+LOG_COLS.e9 = LOG_COLS.e7.map(c => c[0] === 'الحمل الحثي Δ' ? ['الحمل السعوي Δ', c[1]] : c);
+const DELTA_NOTE = 'في الاتصال المثلثي جهد طور الحمل VPh = VL ويُقرأ من V2.';
+LOG_COLS.e10 = [['الحالة', r => CASE_NAMES[r.case]], ['T (min)', r => r.Tabs], ['I (A)', r => f2(r.I)], ['P.f', r => r.PF == null ? '—' : f2(Math.abs(r.PF))],
+  ['P (W)', r => f1(r.P)], ['K.W.H', r => r.KWH.toFixed(4)], ['V (V)', r => f1(r.V)]];
+const pfTag = r => pfOf(r) == null ? '—' : f2(pfOf(r)) + (r.Qs < 0 ? ' lead' : ' lag');
+const phCalc = (r, f) => pfOf(r) == null ? '—' : f1(vph(r) * r.A1 * f(r));
+LOG_COLS.e11 = [['الحمل السعوي', r => r.cstep == null ? '—' : String(r.cstep)], ['V (volt)', r => f1(vph(r))], ['I (Amp)', r => f2(r.A1)], ['Ic (Amp)', r => f2(r.A2)], ['cos Ø', pfTag],
+  ['P (W)', r => phCalc(r, pfOf), true], ['Q (VAR)', r => phCalc(r, sinOf), true], ['S (VA)', r => phCalc(r, () => 1), true]];
+const LOG_NOTES = { e5: DELTA_NOTE, e7: DELTA_NOTE, e9: DELTA_NOTE,
+  e11: 'V هو جهد الطور من شاشة R أعلى اللوحة. P و Q و S محسوبة لطور واحد بالقوانين: Vph × Iph × cos Ø، و Vph × Iph × sin Ø، و Vph × Iph.',
+  e10: () => `قراءة K.W.H قبل التشغيل = ${E10.kwh0 == null ? '—' : E10.kwh0.toFixed(4) + ' kWh'}. T هو وقت التجربة بالدقائق داخل كل حالة.` };
+function renderLog() {
+  $('log-card').hidden = !!(EXPS[state.exp] && EXPS[state.exp].noLog);
+  const cols = LOG_COLS[state.exp] || LOG_COLS.default;
+  const note = LOG_NOTES[state.exp];
+  $('log-note').textContent = typeof note === 'function' ? note() : note || 'Vph تؤخذ من شاشات R و S و T أعلى اللوحة.';
+  const head = $('log-head'); head.textContent = '';
+  const nCalc = cols.filter(c => c[2]).length;
+  if (nCalc) {
+    const gr = document.createElement('tr');
+    [['قياساً', cols.length - nCalc + 1, ''], ['حسابياً', nCalc, 'calc']].forEach(([t, n, c]) => { const th = document.createElement('th'); th.textContent = t; th.colSpan = n; th.className = 'grp ' + c; gr.appendChild(th); });
+    head.appendChild(gr);
+  }
+  const hr = document.createElement('tr');
+  [['#'], ...cols].forEach(c => { const th = document.createElement('th'); th.textContent = c[0]; if (c[2]) th.className = 'calc'; hr.appendChild(th); });
+  head.appendChild(hr);
+  const tb = $('log-body'); tb.textContent = '';
+  const rows = logOf(state.exp);
+  rows.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    const td0 = document.createElement('td'); td0.textContent = i + 1; tr.appendChild(td0);
+    cols.forEach(c => { const td = document.createElement('td'); td.textContent = c[1](r); if (c[2]) td.className = 'calc'; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+  $('log-empty').hidden = rows.length > 0;
+}
+
+/* ---------- rendering ---------- */
+function renderWires() {
+  gWires.textContent = '';
+  state.wires.forEach((w, i) => {
+    const a = TERMS[w.a], b = TERMS[w.b]; if (!a || !b) return;
+    const d = wirePath(a.x, a.y, b.x, b.y);
+    const g = el('g', { class: 'wire' + (badW.has(i) ? ' bad' : ''), 'data-wi': i }, gWires);
+    el('path', { d, class: 'wire-shadow' }, g);
+    el('path', { d, class: 'wire-core', stroke: COLORS[w.c] || COLORS.red }, g);
+    if (state.sel === i) el('path', { d, class: 'wire-sel' }, g);
+    el('circle', { cx: a.x, cy: a.y, r: 8.6, fill: COLORS[w.c], class: 'plug' }, g);
+    el('circle', { cx: b.x, cy: b.y, r: 8.6, fill: COLORS[w.c], class: 'plug' }, g);
+    el('path', { d, class: 'wire-hit' }, g);
+  });
+  $('del-wire').disabled = state.sel == null;
+}
+const fmtA = v => v > BREAKER ? 'OL' : (v < 0.005 ? '0.00' : v.toFixed(2));
+const fmtV = v => v < 0.05 ? '0.0' : v < 100 ? v.toFixed(1) : v.toFixed(0);
+const setLamp = (id, b) => { const l = $('lamp-' + id); if (l) l.setAttribute('opacity', Math.max(0, Math.min(1, b)).toFixed(2)); };
+const setNeedle = (id, v) => { const a = ANALOG[id]; const f = Math.max(-0.02, Math.min(1.03, (v - a.min) / (a.max - a.min))); $(id + '-needle').style.transform = `rotate(${-45 + 90 * f}deg)`; };
+let diskPos = 0;
+function renderKwh() { $('kwh-val').textContent = state.kwh.toFixed(3).padStart(8, '0'); $('kwh-disk').setAttribute('x', (341 + diskPos).toFixed(1)); }
+
+function render(r) {
+  ['R', 'S', 'T'].forEach(p => $('ind-' + p).textContent = state.on ? r.phV[p].toFixed(0) : '');
+  $('ind-N').textContent = state.on ? '50.0' : '';
+  setLamp('on', state.on ? 1 : 0); setLamp('off', state.on ? 0 : 1);
+  [0, 1, 2].forEach(i => $('lev' + i).style.transform = state.on ? 'translateY(0px)' : 'translateY(13px)');
+  $('sup-val').textContent = state.on ? r.supply.toFixed(0) : '000';
+
+  $('V1-val').textContent = fmtV(r.m.V1);
+  ['A1', 'A2', 'A3', 'A6', 'A7', 'A8'].forEach(m => $(m + '-val').textContent = fmtA(r.m[m]));
+  ['V2', 'V6', 'SyV1', 'SyV2', 'A4', 'A5'].forEach(m => setNeedle(m, r.m[m]));
+  setNeedle('F1', r.f);
+  ['W1', 'W2'].forEach(m => {
+    const w = r.wm[m];
+    $(m + '-p').textContent = Math.abs(w.P) < 0.05 ? '0.0' : w.P.toFixed(1);
+    let pf = 'PF ---';
+    if (w.pf != null) { const S = w.V * w.I; pf = 'PF ' + Math.abs(w.pf).toFixed(2) + (w.Q > 0.02 * S ? ' LAG' : w.Q < -0.02 * S ? ' LEAD' : ''); }
+    $(m + '-pf').textContent = pf;
+  });
+  renderKwh();
+
+  LOADS.forEach(L => {
+    const v = LOAD_TYPES[L.type].vals[state.steps[L.id]];
+    $(L.id + '-lbl').textContent = v == null ? 'OFF' : LOAD_TYPES[L.type].fmt(v);
+    $(L.id + '-knob').style.transform = `rotate(${knobAngle(state.steps[L.id])}deg)`;
+    const I = r.load[L.id].I, live = I > 0.01;
+    $(L.id + '-sym').classList.toggle('live', live);
+    $(L.id + '-cur').textContent = live ? I.toFixed(2) + ' A' : '';
+    $(L.id + '-glow').setAttribute('opacity', L.type === 'res' ? Math.min(0.55, r.load[L.id].P / 400 * 0.55).toFixed(3) : 0);
+  });
+
+  // synchronization panel
+  const br = v => (v / 220) ** 2;
+  const vTxt = v => v > 20 ? v.toFixed(0) : '';
+  ['R', 'S', 'T'].forEach(p => { $('ind-syL' + p).textContent = vTxt(r.lamp['syL-' + p]); $('ind-syG' + p).textContent = vTxt(r.lamp['syG-' + p]); });
+  $('ind-syLHz').textContent = r.lamp['syL-R'] > 20 ? '50.0' : '';
+  $('ind-syGHz').textContent = r.lamp['syG-R'] > 20 ? (r.sync.genSide && !gen.locked && !state.syncClosed ? gen.f.toFixed(1) : '50.0') : '';
+  setLamp('sy-mid', br(r.lamp['sy-mid']) * 1.6);
+  ['R', 'S', 'T'].forEach(p => setLamp('gen-' + p, br(r.genV[p])));
+  svg.querySelectorAll('.blade').forEach(b => b.style.transform = state.syncClosed ? 'rotate(0deg)' : 'rotate(-24deg)');
+  $('sync-knob').style.transform = state.syncClosed ? 'rotate(45deg)' : 'rotate(-45deg)';
+
+  // motor
+  const rot = $('motor-rotor');
+  rot.classList.toggle('fwd', r.motor === 'fwd'); rot.classList.toggle('rev', r.motor === 'rev');
+  const running = r.motor === 'fwd' || r.motor === 'rev';
+  $('motor-dot').setAttribute('opacity', running ? 1 : 0);
+  $('motor-ticks').setAttribute('opacity', running ? 1 : 0);
+  $('motor-m').style.fill = r.motor === 'hum' ? '#d0202f' : '#2b3fa8';
+  $('motor-state').textContent = r.motor === 'fwd' ? 'RUN ↻' : r.motor === 'rev' ? 'RUN ↺ (REVERSE)' : r.motor === 'hum' ? 'NO ROTATION: 1-PHASE' : '';
+  $('motor-state').style.fill = r.motor === 'hum' ? '#d0202f' : '#2b3fa8';
+
+  const st = $('status');
+  st.className = 'status' + (state.on ? ' on' : state.tripped ? ' trip' : '');
+  st.textContent = state.on ? 'المصدر يعمل · 380 / 220 V' : state.tripped ? 'فصل القاطع بسبب عطل' : 'المصدر مطفأ';
+  renderReadings(r);
+}
+
+const READ_LIST = [
+  ['V1', 'رقمي يسار', r => fmtV(r.m.V1) + ' V', r => r.m.V1], ['V2', 'تماثلي يسار', r => fmtV(r.m.V2) + ' V', r => r.m.V2],
+  ['W1', 'واطميتر يسار', r => f1(r.wm.W1.P) + ' W', r => r.wm.W1.I], ['W1 PF', 'معامل القدرة', r => r.wm.W1.pf == null ? '—' : f2(Math.abs(r.wm.W1.pf)), r => r.wm.W1.I],
+  ['A4', 'تماثلي يسار', r => fmtA(r.m.A4) + ' A', r => r.m.A4],
+  ['A1', 'تحت الخط', r => fmtA(r.m.A1) + ' A', r => r.m.A1], ['A2', 'تحت الخط', r => fmtA(r.m.A2) + ' A', r => r.m.A2], ['A3', 'تحت الخط', r => fmtA(r.m.A3) + ' A', r => r.m.A3],
+  ['A6', 'تحت الخط يمين', r => fmtA(r.m.A6) + ' A', r => r.m.A6], ['A7', 'تحت الخط يمين', r => fmtA(r.m.A7) + ' A', r => r.m.A7], ['A8', 'تحت الخط يمين', r => fmtA(r.m.A8) + ' A', r => r.m.A8],
+  ['W2', 'واطميتر يمين', r => f1(r.wm.W2.P) + ' W', r => r.wm.W2.I], ['A5', 'تماثلي يمين', r => fmtA(r.m.A5) + ' A', r => r.m.A5],
+  ['V6', 'تماثلي يمين', r => fmtV(r.m.V6) + ' V', r => r.m.V6], ['F1', 'تردد', r => (r.m.F1 > 20 ? '50.0' : '—') + ' Hz', r => r.m.F1 > 20],
+  ['K1', 'عداد الطاقة', () => state.kwh.toFixed(4) + ' kWh', r => r.wm.K1.P > 1]
+];
+/* ---------- generator control + synchroscope ---------- */
+{
+  const sc = $('synchroscope');
+  el('circle', { cx: 60, cy: 60, r: 50, class: 'sc-face' }, sc);
+  const a = d => [60 + 46 * Math.sin(d * Math.PI / 180), 60 - 46 * Math.cos(d * Math.PI / 180)];
+  const [x1, y1] = a(-10), [x2, y2] = a(10);
+  el('path', { d: `M${x1} ${y1} A46 46 0 0 1 ${x2} ${y2}`, class: 'sc-ok' }, sc);
+  el('text', { x: 60, y: 30, 'text-anchor': 'middle' }, sc, '0°');
+  el('text', { x: 100, y: 108, 'text-anchor': 'middle' }, sc, 'FAST');
+  el('text', { x: 20, y: 108, 'text-anchor': 'middle' }, sc, 'SLOW');
+  el('line', { x1: 60, y1: 60, x2: 60, y2: 18, class: 'sc-ptr', id: 'sc-ptr', style: 'transform-origin:60px 60px' }, sc);
+  el('circle', { cx: 60, cy: 60, r: 5, fill: 'currentColor', style: 'color:var(--accent)' }, sc);
+}
+const syncFails = sy => {
+  const f = [];
+  if (Math.abs(sy.VG - sy.VL) > 11) f.push(`الجهد غير متساوٍ (فرق ${Math.abs(sy.VG - sy.VL).toFixed(0)} V)`);
+  if (Math.abs(sy.df) > 0.2) f.push(`التردد غير متساوٍ (فرق ${Math.abs(sy.df).toFixed(2)} Hz)`);
+  if (!sy.seqOK) f.push('تتابع الأطوار معكوس');
+  else if (Math.abs(sy.d) > 10) f.push(`الأطوار غير منطبقة (زاوية ${Math.abs(sy.d).toFixed(0)}°)`);
+  return f;
+};
+function renderGen(r) {
+  const show = state.exp === 'e12' || state.exp === 'free';
+  $('gen-card').hidden = !show;
+  $('gen-rpm').textContent = gen.running ? Math.round((gen.locked ? 50 : gen.f) * 30) + ' rpm' : '';
+  $('gen-rotor').classList.toggle('fwd', gen.running);
+  if (!show || !r) return;
+  $('gen-run').textContent = gen.running ? 'إيقاف المولد' : 'تشغيل المولد';
+  $('gen-f-val').textContent = `${gen.f.toFixed(2)} Hz · ${Math.round(gen.f * 30)} rpm`;
+  $('gen-v-val').textContent = `${gen.v.toFixed(0)} V`;
+  const sy = r.sync, ptr = $('sc-ptr');
+  ptr.style.transform = `rotate(${sy.both ? sy.d : 0}deg)`;
+  ptr.classList.toggle('dim', !sy.both);
+  const ul = $('sync-cond'); ul.textContent = '';
+  const item = (label, ok, val) => { const li = document.createElement('li'); if (ok != null) li.className = ok ? 'ok' : 'bad'; const s = document.createElement('span'); s.textContent = label; li.appendChild(s); const b = document.createElement('b'); b.textContent = val; li.appendChild(b); ul.appendChild(li); };
+  if (gen.locked && state.syncClosed) {
+    item('متزامن مع الشبكة', true, '');
+    item('القدرة الفعالة من المولد', null, (r.genP / 1000).toFixed(2) + ' kW');
+    item('القدرة غير الفعالة', null, (r.genQ / 1000).toFixed(2) + ' kVAR');
+  } else if (sy.both) {
+    item('الجهد متساوٍ', Math.abs(sy.VG - sy.VL) <= 11, `${sy.VG.toFixed(0)} / ${sy.VL.toFixed(0)} V`);
+    item('التردد متساوٍ', Math.abs(sy.df) <= 0.2, `${(50 + sy.df).toFixed(2)} / 50.00 Hz`);
+    item('تتابع الأطوار صحيح', sy.seqOK, sy.seqOK ? 'R-S-T' : 'معكوس');
+    item('الأطوار منطبقة', sy.seqOK && Math.abs(sy.d) <= 10, `${sy.d.toFixed(0)}°`);
+  } else {
+    item(gen.running ? 'صل الشبكة يسار لوحة التزامن والمولد يمينها' : 'شغّل المولد من الزر أعلاه', null, '');
+  }
+  $('gen-msg').textContent = gen.msg;
+}
+$('gen-run').addEventListener('click', () => {
+  gen.running = !gen.running;
+  if (!gen.running) { gen.locked = false; gen.msg = ''; }
+  else gen.msg = 'المولد يعمل. اضبط الإثارة وسرعة التوربين حتى تتحقق شروط التزامن.';
+  update();
+});
+$('gen-f').addEventListener('input', e => { gen.f = +e.target.value; if (!gen.running) renderGen(last); });
+$('gen-v').addEventListener('input', e => { gen.v = +e.target.value; if (!gen.running) renderGen(last); else update(); });
+// generator clock: the EMF angle slips at (f − 50) Hz until the generator is synchronized
+setInterval(() => {
+  if (!gen.running) return;
+  if (gen.locked) gen.ang = Math.max(-40, Math.min(40, (gen.f - 50) * 20));
+  else gen.ang = normDeg(gen.ang + 360 * (gen.f - 50) * 0.1);
+  const r = solve(state.on);
+  if ((state.on && r.maxSrc > BREAKER) || r.genI > BREAKER) { update(); return; }
+  last = r; render(r); renderGen(r); checkExp();
+}, 100);
+
+/* ---------- renewable energy: solar panel, controller, battery, inverter ---------- */
+function renCompute(r) {
+  const same = (a, b) => r.root[a] === r.root[b];
+  const short = same('Sol_p', 'Sol_n');
+  const ok = !short && same('Sol_p', 'Ctl_p') && same('Sol_n', 'Ctl_n');
+  const rev = !short && same('Sol_p', 'Ctl_n') && same('Sol_n', 'Ctl_p');
+  const k = ren.G / 1000, Isc = 0.62 * k, Voc = ren.G > 5 ? 19 + 2.5 * Math.min(1, k) : 0;
+  const Vbat = 11.8 + 1.0 * ren.soc;
+  const charging = ok && ren.soc < 0.999 && Isc > 0.005;
+  const Ipv = short ? Isc : charging ? Isc * 0.97 : 0;
+  const Vpv = short ? 0 : charging ? Vbat + 0.5 : Voc;
+  const Pc = charging ? Ipv * Vbat : 0;
+  const Pac = ren.inverter ? Math.max(0, r.inv.P) : 0;
+  const Pdc = ren.inverter ? Pac / 0.9 + 1.5 : 0;   // 90 % efficiency + 1.5 W standby
+  return { ok, rev, short, Vpv, Ipv, Ppv: Vpv * Ipv, Vbat, Pc, Pac, Pdc, Ibat: (Pc - Pdc) / Vbat, charging };
+}
+const hoursAr = n => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : n <= 10 ? `${n} ساعات` : `${n} ساعة`;
+const mins = h => h >= 1 ? `${hoursAr(Math.floor(h))} و ${Math.round((h % 1) * 60)} دقيقة` : `${Math.max(1, Math.round(h * 60))} دقيقة`;
+function renderRen(r, c) {
+  if (!r) return;
+  c = c || renCompute(r);
+  $('sun-glow').setAttribute('opacity', (ren.G / 1000 * 0.35).toFixed(2));
+  setNeedle('SOL', c.Ipv);
+  const f = $('bat-fill');
+  f.setAttribute('width', (22 * ren.soc).toFixed(1));
+  f.setAttribute('fill', ren.soc > 0.5 ? '#2bb85a' : ren.soc > 0.2 ? '#e2a400' : '#d0202f');
+  $('led-chg').setAttribute('fill', c.charging ? '#2bd65a' : '#124a24');
+  $('led-inv').setAttribute('fill', ren.inverter ? '#ff3030' : '#4a1212');
+  const show = state.exp === 'free';
+  $('ren-card').hidden = !show;
+  if (!show) return;
+  $('inv-run').textContent = ren.inverter ? 'إيقاف العاكس' : 'تشغيل العاكس';
+  $('ren-g-val').textContent = ren.G + ' W/m²';
+  $('soc-fill').style.width = (ren.soc * 100).toFixed(1) + '%';
+  $('soc-fill').style.background = ren.soc > 0.5 ? 'var(--ok)' : ren.soc > 0.2 ? 'var(--warn)' : 'var(--danger)';
+  $('soc-val').textContent = (ren.soc * 100).toFixed(0) + '%';
+  const t = $('ren-table'); t.textContent = '';
+  const row = (cells, tag = 'td') => { const tr = document.createElement('tr'); cells.forEach(x => { const e = document.createElement(tag); e.textContent = x; tr.appendChild(e); }); t.appendChild(tr); };
+  row(['', 'الجهد', 'التيار', 'القدرة / الحالة'], 'th');
+  row(['اللوح الشمسي (DC)', c.Vpv.toFixed(1) + ' V', c.Ipv.toFixed(2) + ' A', c.Ppv.toFixed(1) + ' W']);
+  row(['البطارية (DC)', c.Vbat.toFixed(1) + ' V', (c.Ibat >= 0 ? '+' : '') + c.Ibat.toFixed(2) + ' A', c.Ibat > 0.005 ? 'تشحن' : c.Ibat < -0.005 ? 'تفرغ' : 'ثابتة']);
+  row(['العاكس (AC)', r.inv.V.toFixed(0) + ' V', r.inv.I.toFixed(2) + ' A', c.Pac.toFixed(1) + ' W']);
+  let m = ren.msg;
+  if (!m) {
+    if (c.rev) m = 'قطبية اللوح معكوسة: الشاحن محمي ولا يشحن. بدّل السلكين (الأحمر مع الأحمر).';
+    else if (c.short) m = 'طرفا اللوح الشمسي موصولان ببعض (قصر): الجهد صفر ولا يوجد شحن.';
+    else if (!c.ok) m = 'اللوح الشمسي غير موصول بالشاحن. صل طرفيه إلى طرفي 12v في صندوق Renewable energy.';
+    else if (ren.soc >= 0.999) m = 'البطارية مشحونة بالكامل، والشاحن أوقف الشحن.';
+    const net = c.Pc - c.Pdc;   // W into the battery
+    if (net > 0.05 && ren.soc < 0.999) m += (m ? ' ' : '') + `يكتمل الشحن بعد حوالي ${mins((1 - ren.soc) * 84 / net)} (وقت حقيقي).`;
+    else if (net < -0.05) m += (m ? ' ' : '') + `تكفي البطارية حوالي ${mins(Math.max(0, ren.soc - 0.1) * 84 / -net)} (وقت حقيقي) قبل أن يتوقف العاكس.`;
+  }
+  $('ren-msg').textContent = m;
+}
+$('inv-run').addEventListener('click', () => {
+  if (!ren.inverter && ren.soc < 0.1) { ren.msg = 'لا يمكن تشغيل العاكس: البطارية فارغة تقريباً. اشحنها من اللوح الشمسي أولاً.'; renderRen(last); return; }
+  ren.inverter = !ren.inverter; ren.msg = ''; update();
+});
+$('ren-g').addEventListener('input', e => { ren.G = +e.target.value; renderRen(last); });
+$('ren-speed').addEventListener('change', e => { ren.speed = +e.target.value; });
+// battery state of charge follows solar charging minus inverter consumption
+setInterval(() => {
+  if (!last) return;
+  const c = renCompute(last);
+  const before = ren.soc;
+  ren.soc = Math.max(0, Math.min(1, ren.soc + (c.Pc - c.Pdc) * 0.25 * ren.speed / (84 * 3600)));
+  if (ren.inverter && ren.soc < 0.1) { ren.msg = 'توقف العاكس: البطارية فارغة تقريباً (أقل من 10%). اشحنها من اللوح الشمسي.'; ren.inverter = false; update(); return; }
+  renderRen(last, c);
+  if (Math.abs(ren.soc - before) > 0.002) save();
+}, 250);
+
+/* ---------- experiment 10 clock + load curve ---------- */
+function renderClock() {
+  const show = state.exp === 'e10';
+  $('clock-card').hidden = !show; $('curve-card').hidden = !show; $('log-add').hidden = show;
+  if (!show) return;
+  const t = Math.round(E10.simT);
+  $('clock-time').textContent = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  const full = e10Rows().length >= 9;
+  $('clock-start').textContent = E10.running ? 'إيقاف مؤقت' : E10.simT > 0 ? 'استمرار' : 'ابدأ المؤقت';
+  $('clock-start').disabled = full;
+  $('clock-kwh0').textContent = E10.kwh0 == null ? '—' : E10.kwh0.toFixed(4) + ' kWh';
+  $('clock-msg').textContent = E10.msg || 'اضبط التيار على 1 A ثم اضغط «ابدأ المؤقت». كل 5 دقائق من وقت التجربة تُسجَّل القراءات تلقائياً ويتوقف المؤقت حتى تضبط التيار التالي.';
+}
+$('clock-start').addEventListener('click', () => {
+  if (!E10.running && (!state.on || !last || last.wm.K1.I < 0.05)) {
+    E10.msg = 'شغّل المصدر وتأكد أن التيار يمر في عداد K.W.H قبل بدء المؤقت.'; renderClock(); return;
+  }
+  if (E10.kwh0 == null) E10.kwh0 = state.kwh;
+  E10.running = !E10.running;
+  if (E10.running) E10.msg = 'المؤقت يعمل، وعداد K.W.H يجمع الطاقة...';
+  renderClock(); renderLog(); checkExp();
+});
+$('clock-speed').addEventListener('change', e => { E10.speed = +e.target.value; });
+$('clock-undo').addEventListener('click', () => {
+  const rows = e10Rows(); if (!rows.length) return;
+  rows.pop(); E10.simT = rows.length * 300; E10.running = false;
+  state.kwh = rows.length ? rows[rows.length - 1].KWH : (E10.kwh0 != null ? E10.kwh0 : state.kwh);
+  E10.msg = 'حُذفت آخر قراءة. أعد ضبط التيار ثم اضغط «استمرار».';
+  progress.e10 = []; renderKwh(); renderLog(); checkExp(); drawCurve(); renderClock(); save();
+});
+const niceStep = v => { const p = 10 ** Math.floor(Math.log10(v)), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
+function drawCurve() {
+  if (state.exp !== 'e10') return;
+  const cases = casesOf(), g = $('curve'); g.textContent = '';
+  const W = 330, H = 210, L = 42, Rm = 10, T = 10, B = 30;
+  const comb = [0, 1, 2].map(j => cases.every(c => c[j]) ? cases.reduce((a, c) => a + c[j].P, 0) : null);
+  const vals = [...cases.flat().map(r => r.P), ...comb.filter(v => v != null)];
+  const raw = Math.max(100, ...vals), st = niceStep(raw / 4), ymax = Math.ceil(raw / st) * st;
+  const x = t => L + (W - L - Rm) * t / 15, y = p => T + (H - T - B) * (1 - p / ymax);
+  for (let v = 0; v <= ymax + 1e-9; v += st) {
+    el('line', { x1: L, x2: W - Rm, y1: y(v), y2: y(v), class: 'cv-grid' }, g);
+    el('text', { x: L - 5, y: y(v) + 3, 'text-anchor': 'end' }, g, String(Math.round(v)));
+  }
+  [0, 5, 10, 15].forEach(t => el('text', { x: x(t), y: H - B + 13, 'text-anchor': 'middle' }, g, String(t)));
+  el('text', { x: (L + W) / 2, y: H - 3, 'text-anchor': 'middle' }, g, 'T (min)');
+  el('text', { x: 10, y: T + 4 }, g, 'W');
+  // small vertical offset per case so equal values stay visible instead of hiding under each other
+  const stepPath = (pts, off = 0) => { const Y = p => y(p) + off; let d = `M${x(0)} ${Y(pts[0])} H${x(5)}`; for (let j = 1; j < pts.length; j++) d += ` V${Y(pts[j])} H${x(5 * (j + 1))}`; return d; };
+  cases.forEach((c, i) => { if (c.length) el('path', { d: stepPath(c.map(r => r.P), (i - 1) * 1.6), class: 'cv c' + i }, g); });
+  const combPts = comb.filter(v => v != null);
+  if (combPts.length) el('path', { d: stepPath(combPts), class: 'cv cc' }, g);
+  const lg = $('curve-legend'); lg.textContent = '';
+  [['lg0', 'الحالة الأولى'], ['lg1', 'الحالة الثانية'], ['lg2', 'الحالة الثالثة'], ['lgc', 'المنحنى الشامل']].forEach(([c, t]) => { const s = document.createElement('span'); s.className = c; s.textContent = t; lg.appendChild(s); });
+
+  const tbl = $('curve-calc'); tbl.textContent = '';
+  const row = (cells, tag = 'td') => { const tr = document.createElement('tr'); cells.forEach(c => { const e = document.createElement(tag); e.textContent = c; tr.appendChild(e); }); tbl.appendChild(tr); };
+  const peaks = [];
+  cases.forEach((c, i) => {
+    if (c.length < 3) return;
+    if (!peaks.length) row(['الحالة', 'الطاقة (kWh)', 'القدرة المتوسطة (W)', 'أقصى حمل (W)', 'معامل الحمل'], 'th');
+    const start = i === 0 ? c[0].kwh0 : cases[i - 1][2].KWH, E = c[2].KWH - start;
+    const avg = E * 1000 / 0.25, peak = Math.max(...c.map(r => r.P)); peaks.push(peak);
+    row([CASE_NAMES[i], E.toFixed(4), avg.toFixed(1), peak.toFixed(1), (avg / peak).toFixed(2)]);
+  });
+  const dv = $('curve-div'); dv.textContent = '';
+  if (peaks.length === 3 && combPts.length === 3) {
+    const sum = peaks.reduce((a, b) => a + b, 0), cp = Math.max(...combPts);
+    dv.appendChild(document.createTextNode('معامل التشتت الكلي = مجموع أقصى الأحمال ÷ أقصى حمل للمنحنى الشامل: '));
+    const b = document.createElement('b'); b.dir = 'ltr'; b.textContent = `${sum.toFixed(0)} / ${cp.toFixed(0)} = ${(sum / cp).toFixed(2)}`; dv.appendChild(b);
+  } else if (!peaks.length) dv.textContent = 'تظهر الحسابات هنا بعد اكتمال قراءات كل حالة.';
+}
+
+/* ---------- enlarged meter window ---------- */
+let zoomId = null, zoomReturn = null;
+function openZoom(id) {
+  const g = $('m-' + id); if (!g) return;
+  const bb = g.getBBox(), pad = 8;
+  const zs = $('zoom-svg'); zs.textContent = '';
+  zs.setAttribute('viewBox', `${bb.x - pad} ${bb.y - pad} ${bb.width + 2 * pad} ${bb.height + 2 * pad}`);
+  el('use', { href: '#m-' + id }, zs);
+  zoomId = id; zoomReturn = g;
+  $('zoom').hidden = false; updateZoom(); $('zoom-close').focus();
+}
+function closeZoom() {
+  if (!zoomId) return;
+  zoomId = null; $('zoom').hidden = true;
+  if (zoomReturn) zoomReturn.focus();
+}
+$('zoom-close').addEventListener('click', closeZoom);
+$('zoom').addEventListener('click', e => { if (e.target.id === 'zoom') closeZoom(); });
+function zoomInfo(id, r) {
+  if (id === 'W1' || id === 'W2') {
+    const w = r.wm[id];
+    return [id + ' · Wattmeter', id === 'W1' ? 'الواطميتر يسار اللوحة' : 'الواطميتر يمين اللوحة', f1(w.P) + ' W',
+      `PF ${w.pf == null ? '—' : f2(Math.abs(w.pf))} · ${f1(w.V)} V · ${fmtA(w.I)} A`];
+  }
+  if (id === 'K1') return ['K1 · K.W.H', 'عداد الطاقة', state.kwh.toFixed(4) + ' kWh', `P = ${f1(r.wm.K1.P)} W`];
+  if (id === 'SUP') return ['جهد المصدر', 'المقياس أعلى اللوحة: الجهد بين R و S', (state.on ? r.supply.toFixed(0) : '0') + ' V', ''];
+  if (id.startsWith('IND-sy')) {
+    const k = id.slice(6), side = k[0] === 'L' ? 'جهة الشبكة' : 'جهة المولد', hz = k.endsWith('Hz');
+    const val = $('ind-' + id.slice(4)).textContent;
+    return [hz ? 'مؤشر التردد' : 'مؤشر جهد الطور ' + k[1], 'لوحة التزامن · ' + side, (val || (hz ? '—' : '0')) + (hz ? ' Hz' : ' V'), ''];
+  }
+  if (id.startsWith('IND-')) {
+    const p = id.slice(4);
+    return p === 'N' ? ['مؤشر التردد N', 'الشاشة الحمراء بجانب R S T', state.on ? '50.0 Hz' : '— Hz', '']
+      : ['مؤشر الطور ' + p, 'جهد الطور ' + p + ' مع المحايد (Vph)', (state.on ? r.phV[p].toFixed(0) : '0') + ' V', ''];
+  }
+  if (id === 'SyV1' || id === 'SyV2') return [id, id === 'SyV1' ? 'فولتميتر جهة الشبكة في لوحة التزامن' : 'فولتميتر جهة المولد في لوحة التزامن', fmtV(r.m[id]) + ' V', ''];
+  if (id === 'SOL') { const c = renCompute(r); return ['أميتر اللوح الشمسي', 'تيار اللوح الشمسي (DC)', c.Ipv.toFixed(2) + ' A', `الجهد ${c.Vpv.toFixed(1)} V · القدرة ${c.Ppv.toFixed(1)} W`]; }
+  const rl = READ_LIST.find(x => x[0] === id);
+  const kind = id[0] === 'A' ? 'أميتر' : id[0] === 'V' ? 'فولتميتر' : id === 'F1' ? 'مقياس التردد' : '';
+  return rl ? [id, (kind ? kind + ' · ' : '') + rl[1], rl[2](r), ''] : [id, '', '', ''];
+}
+function updateZoom() {
+  if (!zoomId || !last) return;
+  const [t, s, m, x] = zoomInfo(zoomId, last);
+  $('zoom-title').textContent = t; $('zoom-sub').textContent = s;
+  const z = $('zoom-read'); z.textContent = m;
+  if (x) { const sm = document.createElement('small'); sm.textContent = x; z.appendChild(sm); }
+}
+
+function renderReadings(r) {
+  const box = $('readings');
+  if (!box.childElementCount) READ_LIST.forEach(([id, sub]) => {
+    const d = document.createElement('div'); d.className = 'rd'; d.id = 'rd-' + id.replace(' ', '');
+    const s = document.createElement('span'); s.textContent = id + ' · ' + sub; d.appendChild(s);
+    const b = document.createElement('b'); d.appendChild(b); box.appendChild(d);
+  });
+  READ_LIST.forEach(([id, , fmt, live]) => {
+    const d = $('rd-' + id.replace(' ', ''));
+    d.querySelector('b').textContent = fmt(r);
+    const lv = live(r); d.classList.toggle('live', typeof lv === 'boolean' ? lv : lv > 0.005);
+  });
+  updateZoom();
+}
+
+function renderExp() {
+  const ex = EXPS[state.exp];
+  const done = progress[state.exp] || [];
+  $('exp-goal').textContent = ex.goal;
+  const ol = $('exp-steps'); ol.textContent = '';
+  ex.steps.forEach((s, i) => {
+    const li = document.createElement('li');
+    const span = document.createElement('span'); span.textContent = s.t; li.appendChild(span);
+    li.className = done[i] ? 'ok' : (i === done.filter(Boolean).length ? 'cur' : '');
+    ol.appendChild(li);
+  });
+  const n = done.filter(Boolean).length;
+  $('exp-progress').textContent = ex.steps.length ? `أنجزت ${n} من ${ex.steps.length} خطوات` : '';
+  const box = $('exp-done');
+  if (ex.steps.length && n === ex.steps.length) {
+    box.hidden = false; box.textContent = '';
+    const s = document.createElement('strong'); s.textContent = 'أحسنت، اكتملت التجربة'; box.appendChild(s);
+    box.appendChild(document.createTextNode(ex.done));
+    if (ex.discuss) {
+      const d = document.createElement('div'); d.className = 'discuss';
+      const h = document.createElement('h3'); h.textContent = 'المناقشة'; d.appendChild(h);
+      ex.discuss.forEach(q => {
+        const det = document.createElement('details');
+        const sm = document.createElement('summary'); sm.textContent = q.q; det.appendChild(sm);
+        const p = document.createElement('p'); p.textContent = q.a; det.appendChild(p);
+        d.appendChild(det);
+      });
+      box.appendChild(d);
+    }
+  } else box.hidden = true;
+  $('exp-actions').hidden = !ex.steps.length;
+}
+function checkExp() {
+  const ex = EXPS[state.exp];
+  if (!last || !ex.steps.length) { renderExp(); return; }
+  const done = progress[state.exp] || (progress[state.exp] = []);
+  const s = ctx(last);
+  for (let i = 0; i < ex.steps.length; i++) {
+    if (done[i]) continue;
+    if (ex.steps[i].ok(s)) done[i] = true; else break;
+  }
+  renderExp();
+}
+
+// power triangle for phase R, like the manual's figure: P along the top, Q downwards, S the hypotenuse
+function drawTriangle(r) {
+  $('phasor-title').textContent = 'مثلث القدرة (الطور R)';
+  const g = $('phasor'); g.textContent = '';
+  const note = $('phasor-note'); note.textContent = '';
+  const base = e11Base();
+  const P2 = r.w.P, Q2 = r.w.Q;
+  const P1 = base ? vph(base) * base.A1 * pfOf(base) : P2, Q1 = base ? vph(base) * base.A1 * sinOf(base) : Q2;
+  if (P2 < 1 && !base) { el('text', { x: 130, y: 120, 'text-anchor': 'middle', class: 'phf m' }, g, 'P = 0'); note.textContent = 'شغّل المحرك حتى يظهر مثلث القدرة.'; return; }
+  const P = Math.max(P1, P2, 1), Qm = Math.max(Math.abs(Q1), Math.abs(Q2), 1);
+  const k = Math.min(200 / P, 185 / Qm), ox = 28, oy = 34;
+  const X = p => ox + k * p, Y = q => oy + k * q;
+  const ln = (x1, y1, x2, y2, cls, extra = {}) => el('line', Object.assign({ x1, y1, x2, y2, class: 'ph ' + cls }, extra), g);
+  const tx = (x, y, s, cls, a = 'middle') => el('text', { x, y, 'text-anchor': a, class: 'phf ' + cls }, g, s);
+  ln(ox, oy, X(Math.max(P1, P2)), oy, 's'); tx((ox + X(P)) / 2, oy - 8, 'P', 's');
+  if (base) {
+    ln(X(P1), oy, X(P1), Y(Q1), 't'); ln(ox, oy, X(P1), Y(Q1), 't', { 'stroke-dasharray': '5 4' });
+    tx(X(P1) + 16, Y(Q1) - 4, 'Q1', 't'); tx(X(P1 * 0.45) - 8, Y(Q1 * 0.45) + 14, 'S1', 't');
+  }
+  ln(X(P2), oy, X(P2), Y(Q2), 'r'); ln(ox, oy, X(P2), Y(Q2), 'r');
+  tx(X(P2) - 16, (oy + Y(Q2)) / 2, 'Q2', 'r'); tx(X(P2 * 0.6), Y(Q2 * 0.6) - 8, 'S2', 'r');
+  const ang = Math.atan2(Q2, P2), a1 = base ? Math.atan2(Q1, P1) : ang;
+  tx(ox + 40, oy + 14, 'Ø', 'm', 'start');
+  const add = (t, b) => { note.appendChild(document.createTextNode(t)); if (b != null) { const e = document.createElement('b'); e.dir = 'ltr'; e.textContent = b; note.appendChild(e); } };
+  if (base) {
+    add('بدون متسعات: cos Ø1 = ', Math.cos(a1).toFixed(2)); add('، الآن: cos Ø2 = ', Math.cos(ang).toFixed(2));
+    add('، Qf = Q1 − Q2 = ', (Q1 - Q2).toFixed(1) + ' VAR'); add('. P ثابتة تقريباً و Q و S تقل.');
+  } else add('سجّل القراءات بدون متسعات أولاً ليظهر المثلث الأصلي (Q1 و S1) للمقارنة. الآن cos Ø = ', Math.cos(ang).toFixed(2));
+}
+function drawPhasor(r) {
+  const card = $('phasor-card'), show = ['e4', 'e6', 'e8', 'e11'].includes(state.exp);
+  card.hidden = !show;
+  if (!show || !r) return;
+  if (state.exp === 'e11') return drawTriangle(r);
+  $('phasor-title').textContent = 'الرسم الاتجاهي للتيارات';
+  const g = $('phasor'); g.textContent = '';
+  const c = { x: 130, y: 122 }, R = 92;
+  const defsP = el('defs', {}, g);
+  ['r', 's', 't', 'n'].forEach(k => {
+    const m = el('marker', { id: 'pm-' + k, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto' }, defsP);
+    el('path', { d: 'M0,0 L10,5 L0,10 z', class: 'phf ' + k }, m);
+  });
+  el('circle', { cx: c.x, cy: c.y, r: R, class: 'ph-grid' }, g);
+  el('line', { x1: c.x - R - 8, y1: c.y, x2: c.x + R + 8, y2: c.y, class: 'ph-grid' }, g);
+  el('line', { x1: c.x, y1: c.y - R - 8, x2: c.x, y2: c.y + R + 8, class: 'ph-grid' }, g);
+  const I = { r: r.ph.A1, s: r.ph.A2, t: r.ph.A3 };
+  const In = cadd(cadd(I.r, I.s), I.t);
+  const mx = Math.max(cabs(I.r), cabs(I.s), cabs(I.t), cabs(In));
+  if (mx < 0.01) {
+    el('text', { x: c.x, y: c.y - 8, 'text-anchor': 'middle', class: 'phf m' }, g, 'Ir = Is = It = 0');
+    $('phasor-note').textContent = 'صل الدائرة وشغّل المصدر حتى تظهر متجهات التيارات.';
+    return;
+  }
+  const k = R / mx;
+  const arrow = (z, cls, label) => {
+    if (cabs(z) < 0.005) return;
+    const x = c.x + k * z.re, y = c.y - k * z.im;
+    el('line', { x1: c.x, y1: c.y, x2: x, y2: y, class: 'ph ' + cls, 'marker-end': `url(#pm-${cls})` }, g);
+    const ang = Math.atan2(c.y - y, x - c.x);
+    el('text', { x: x + 15 * Math.cos(ang), y: y - 15 * Math.sin(ang) + 4, 'text-anchor': 'middle', class: 'phf ' + cls }, g, label);
+  };
+  arrow(I.r, 'r', 'Ir'); arrow(I.s, 's', 'Is'); arrow(I.t, 't', 'It'); arrow(In, 'n', 'In');
+  const note = $('phasor-note'); note.textContent = '';
+  const add = (t, b) => { note.appendChild(document.createTextNode(t)); if (b != null) { const e = document.createElement('b'); e.textContent = b; note.appendChild(e); } };
+  add('In = Ir + Is + It (جمع اتجاهي) = ', cabs(In).toFixed(2) + ' A');
+  add(' · قراءة A4 = ', r.m.A4.toFixed(2) + ' A');
+  add(cabs(In) < 0.03 ? '. المتجهات الثلاثة متساوية ومزاحة 120° فمجموعها صفر.' : '. التيارات غير متساوية فلا يُلغي بعضها بعضاً، والفرق يمر في خط التعادل.');
+}
+
+function update() {
+  let r = solve(state.on);
+  if (ren.inverter && (r.inv.toGrid || r.inv.I > 2.5 || r.inv.P > 300)) {
+    ren.msg = r.inv.toGrid ? 'توقف العاكس: مخرجه موصول بأطراف المصدر. العاكس مصدر مستقل ولا يُربط مع R أو S أو T أو N للشبكة.'
+      : r.root.Inv_L === r.root.Inv_N ? 'توقف العاكس: قصر مباشر بين طرفي المخرج L و N.'
+      : `توقف العاكس بسبب حمل زائد (${r.inv.P > 300 ? r.inv.P.toFixed(0) + ' W' : r.inv.I.toFixed(1) + ' A'}). أقصى قدرة للعاكس 300 W.`;
+    ren.inverter = false; r = solve(state.on);
+  }
+  if ((state.on && r.maxSrc > BREAKER) || r.genI > BREAKER) {
+    let msg = diagnose(r);
+    if (r.genI > BREAKER && !(state.on && r.maxSrc > BREAKER) && !state.syncClosed)
+      msg = 'مرّ في المولد تيار أكبر من الحد المسموح ففصلت حماية المولد. تأكد أن أطراف المولد غير مقصورة على بعضها أو على المحايد.';
+    if (gen.locked && state.syncClosed) msg = 'فقد المولد التزامن: زاوية القدرة كبيرة جداً (سرعة التوربين أو الإثارة بعيدة عن الشبكة) فمرّ تيار كبير وفصلت الحماية. أعد التزامن من البداية.';
+    if (state.on && r.maxSrc > BREAKER) { state.on = false; state.tripped = true; }
+    if (r.genI > BREAKER || state.syncClosed) { gen.running = gen.running && r.genI <= BREAKER; }
+    state.syncClosed = false; gen.locked = false;
+    $('fault-msg').textContent = msg; $('fault').hidden = false;
+    r = solve(state.on);
+  }
+  last = r;
+  renderWires(); render(r); renderGen(r); renderRen(r); checkExp(); drawPhasor(r); save();
+}
+
+// energy meter integrates real power over time; disk speed follows the power
+setInterval(() => {
+  if (!state.on || !last) { if (E10.running) { E10.running = false; E10.msg = 'توقف المؤقت لأن المصدر مطفأ.'; renderClock(); } return; }
+  const P = last.wm.K1.P;
+  // experiment 10 runs on a faster experiment clock and pauses at every 5-minute mark
+  let dt = 0.25, mark = false;
+  if (E10.running && state.exp === 'e10') {
+    const next = (Math.floor(E10.simT / 300 + 1e-9) + 1) * 300;
+    dt = Math.min(0.25 * E10.speed, next - E10.simT);
+    E10.simT += dt;
+    if (E10.simT >= next - 1e-6) { E10.simT = next; mark = true; }
+  }
+  if (P > 0.5) {
+    state.kwh += P * dt / 3.6e6;
+    diskPos = (diskPos + Math.min(8, P / 60)) % 42;
+    renderKwh();
+    const d = $('rd-K1'); if (d) d.querySelector('b').textContent = state.kwh.toFixed(4) + ' kWh';
+    if (zoomId === 'K1') updateZoom();
+  }
+  if (mark) { E10.running = false; e10Record(); renderLog(); checkExp(); drawCurve(); save(); }
+  if (state.exp === 'e10' && (E10.running || mark)) renderClock();
+}, 250);
+
+/* ---------- undo ---------- */
+const undoStack = [];
+let badW = new Set();
+function pushUndo() {
+  undoStack.push(JSON.stringify({ wires: state.wires, steps: state.steps }));
+  if (undoStack.length > 60) undoStack.shift();
+  badW = new Set(); $('undo-btn').disabled = false;
+}
+function undo() {
+  const s = undoStack.pop(); if (!s) return;
+  const o = JSON.parse(s);
+  state.wires = o.wires; Object.assign(state.steps, o.steps); state.sel = null; badW = new Set();
+  $('undo-btn').disabled = !undoStack.length;
+  update();
+}
+$('undo-btn').addEventListener('click', undo);
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); }
+});
+
+/* ---------- saved circuits (this browser only) ---------- */
+const SAVES = 'epsl-saves';
+let saves = [];
+try { saves = JSON.parse(localStorage.getItem(SAVES) || '[]'); if (!Array.isArray(saves)) saves = []; } catch (e) {}
+const persistSaves = () => { try { localStorage.setItem(SAVES, JSON.stringify(saves)); } catch (e) {} };
+function renderSaves() {
+  const ul = $('saves-list'); ul.textContent = '';
+  if (!saves.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'لا توجد دوائر محفوظة. اربط دائرة ثم اكتب اسماً واضغط «حفظ الدائرة».'; li.style.border = 'none'; li.style.padding = '0'; ul.appendChild(li); return; }
+  saves.forEach((sv, i) => {
+    const li = document.createElement('li');
+    const sp = document.createElement('span'); sp.textContent = sv.name;
+    const sm = document.createElement('small'); sm.textContent = `${sv.date} · ${sv.wires.length} سلك`; sp.appendChild(sm);
+    const open = document.createElement('button'); open.textContent = 'فتح'; open.className = 'ghost';
+    open.addEventListener('click', () => { pushUndo(); state.wires = JSON.parse(JSON.stringify(sv.wires)); Object.assign(state.steps, sv.steps); state.sel = null; update(); });
+    const del = document.createElement('button'); del.textContent = 'حذف'; del.className = 'ghost';
+    del.addEventListener('click', () => {
+      if (del.dataset.armed) { saves.splice(i, 1); persistSaves(); renderSaves(); return; }
+      del.dataset.armed = '1'; del.textContent = 'تأكيد الحذف'; del.className = 'danger';
+      setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = 'حذف'; del.className = 'ghost'; } }, 3000);
+    });
+    li.append(sp, open, del); ul.appendChild(li);
+  });
+}
+function saveCircuit() {
+  const inp = $('save-name');
+  if (!state.wires.length) { inp.value = ''; inp.placeholder = 'لا توجد أسلاك لحفظها'; return; }
+  const name = inp.value.trim() || `دائرة ${saves.length + 1}`;
+  saves.unshift({ name, date: new Date().toLocaleDateString('ar-IQ'), wires: JSON.parse(JSON.stringify(state.wires)), steps: { ...state.steps } });
+  persistSaves(); renderSaves(); inp.value = ''; inp.placeholder = 'تم الحفظ: ' + name;
+}
+$('save-btn').addEventListener('click', saveCircuit);
+$('save-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveCircuit(); } });
+
+/* ---------- check my wiring ---------- */
+const METER_TERMS = { V1: ['V1p', 'V1n'], V2: ['V2p', 'V2n'], V6: ['V6p', 'V6n'], F1: ['F1p', 'F1n'],
+  A1: ['A1p', 'A1n'], A2: ['A2p', 'A2n'], A3: ['A3p', 'A3n'], A4: ['A4p', 'A4n'], A5: ['A5p', 'A5n'], A6: ['A6p', 'A6n'], A7: ['A7p', 'A7n'], A8: ['A8p', 'A8n'],
+  W1: ['W1i', 'W1o', 'W1n'], W2: ['W2i', 'W2o', 'W2n'], K1: ['K1i', 'K1o', 'K1n'] };
+const tName = t => { const m = t.slice(0, -1), s = t.slice(-1); return m + ' ' + (/^(W|K)/.test(m) ? { i: 'IN', o: 'OUT', n: 'N' }[s] : { p: '+', n: '−' }[s]); };
+function checkWiring() {
+  const issues = []; badW = new Set();
+  const deg = {}; state.wires.forEach(w => { deg[w.a] = (deg[w.a] || 0) + 1; deg[w.b] = (deg[w.b] || 0) + 1; });
+  const mark = ids => state.wires.forEach((w, i) => { if (ids.includes(w.a) || ids.includes(w.b)) badW.add(i); });
+  if (!state.wires.length) issues.push('لا توجد أسلاك بعد. ابدأ بربط الدائرة.');
+  const r = solve(true);   // as if the breaker were raised
+  if (state.wires.length && (r.maxSrc > BREAKER || r.genI > BREAKER)) {
+    issues.push('عند التشغيل سيفصل القاطع: ' + diagnose(r));
+    const src = ['R', 'S', 'T', 'N'];
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (r.root[src[i]] === r.root[src[j]]) {
+      const rt = r.root[src[i]];
+      state.wires.forEach((w, k) => { if (r.root[w.a] === rt && (src.includes(w.a) || src.includes(w.b))) badW.add(k); });
+    }
+    AMETERS.forEach(a => { if (r.m[a] > BREAKER) mark([a + 'p', a + 'n']); });
+    WMETERS.forEach(m => { if (r.wm[m].I > BREAKER) mark([m + 'i', m + 'o']); });
+  }
+  Object.entries(METER_TERMS).forEach(([m, ts]) => {
+    const need = ts.length === 3 ? ts.slice(0, 2) : ts;
+    if (ts.some(t => deg[t]) && need.some(t => !deg[t])) {
+      issues.push(`${m}: أحد أطرافه غير موصول (${need.filter(t => !deg[t]).map(tName).join('، ')}).`); mark(ts);
+    }
+  });
+  [['W1', 'الواطميتر W1'], ['W2', 'الواطميتر W2'], ['K1', 'عداد K.W.H']].forEach(([m, name]) => {
+    const w = r.wm[m];
+    if (w.I > 0.05 && w.V < 50) { issues.push(`${name}: يمر تيار في ملفه التياري لكن طرف N غير موصول، فلا يقرأ القدرة.`); mark([m + 'n']); }
+    else if (w.I > 0.05 && w.P < -1) { issues.push(`${name}: يقرأ قدرة سالبة. بدّل سلكي IN و OUT.`); mark([m + 'i', m + 'o']); }
+  });
+  const dead = LOADS.filter(L => deg[L.id + 'a'] && deg[L.id + 'b'] && state.steps[L.id] > 0 && r.load[L.id].I < 0.005);
+  const seriesV = ['V1', 'V2', 'V6'].filter(m => r.m[m] > 100 && deg[m + 'p'] && deg[m + 'n']);
+  if (dead.length && seriesV.length) {
+    seriesV.forEach(m => { issues.push(`${m} يقرأ جهداً بينما ${dead.map(L => L.id).join(' و ')} لا يمر فيه تيار. قد يكون ${m} موصولاً على التوالي مع الحمل، والفولتميتر يُربط على التوازي.`); mark([m + 'p', m + 'n']); });
+  } else dead.forEach(L => issues.push(`${L.id} موصول من الطرفين لكن لا يمر فيه تيار: المسار لا يكتمل بين المصدر والحمل (تحقق أن الطرف الآخر يصل إلى N أو إلى طور آخر).`));
+  LOADS.forEach(L => {
+    const a = deg[L.id + 'a'], b = deg[L.id + 'b'];
+    if ((a && !b) || (!a && b)) { issues.push(`${L.id}: طرف واحد فقط موصول، فلا يمر فيه تيار.`); mark([L.id + 'a', L.id + 'b']); }
+    else if (a && b && state.steps[L.id] === 0) issues.push(`${L.id}: السلكتر على 0 فلا يمر تيار. ارفعه إلى رقم أكبر.`);
+  });
+  {
+    const rc = renCompute(r);
+    if (rc.rev) { issues.push('اللوح الشمسي موصول بالشاحن بقطبية معكوسة. صل + مع + و − مع −.'); mark(['Sol_p', 'Sol_n']); }
+    if (r.inv.toGrid) { issues.push('مخرج العاكس (220v output) موصول بأطراف المصدر. العاكس مصدر مستقل ولا يُربط بالشبكة.'); mark(['Inv_L', 'Inv_N']); }
+  }
+  if (r.motor === 'hum') { issues.push('المحرك M موصول بطورين فقط، فلا يدور. صل أطرافه الثلاثة R و S و T.'); mark(['Mo_R', 'Mo_S', 'Mo_T']); }
+  let next = '';
+  const ex = EXPS[state.exp];
+  if (ex.steps.length) {
+    const done = progress[state.exp] || [];
+    const i = ex.steps.findIndex((s, k) => !done[k]);
+    next = i < 0 ? 'كل خطوات التجربة مكتملة ✓' : `الخطوة التالية في التجربة (${i + 1}): ${ex.steps[i].t}`;
+  }
+  const box = $('check-box'); box.hidden = false; box.className = 'check ' + (issues.length ? 'bad' : 'ok');
+  $('check-title').textContent = issues.length
+    ? (issues.length === 1 ? 'وجدت ملاحظة واحدة في الربط' : issues.length === 2 ? 'وجدت ملاحظتين في الربط' : `وجدت ${issues.length} ملاحظات في الربط`) + (badW.size ? ' (الأسلاك المشكوك بها تومض بالأحمر)' : '')
+    : 'الربط سليم كهربائياً ✓' + (state.on ? '' : ' ويمكنك رفع القاطع');
+  const ul = $('check-list'); ul.textContent = '';
+  issues.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+  ul.hidden = !issues.length;
+  $('check-next').textContent = next; $('check-next').hidden = !next;
+  renderWires();
+  box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+$('check-btn').addEventListener('click', checkWiring);
+$('check-close').addEventListener('click', () => { $('check-box').hidden = true; badW = new Set(); renderWires(); });
+
+/* ---------- board zoom: buttons, pinch, ctrl+wheel ---------- */
+let zoomLevel = 1, pinch = null;
+const wrapEl = document.querySelector('.board-wrap');
+function setZoom(z, cxp, cyp) {
+  z = Math.max(1, Math.min(3, z));
+  if (Math.abs(z - zoomLevel) < 1e-3) return;
+  const rect = wrapEl.getBoundingClientRect();
+  const px = (cxp == null ? rect.left + rect.width / 2 : cxp) - rect.left, py = (cyp == null ? rect.top + rect.height / 2 : cyp) - rect.top;
+  const fx = (wrapEl.scrollLeft + px) / wrapEl.scrollWidth, fy = (wrapEl.scrollTop + py) / Math.max(1, wrapEl.scrollHeight);
+  zoomLevel = z;
+  wrapEl.classList.toggle('zoomed', z > 1 && !isFull());
+  applyZoomStyle();
+  wrapEl.scrollLeft = fx * wrapEl.scrollWidth - px; wrapEl.scrollTop = fy * wrapEl.scrollHeight - py;
+  $('zoom-reset').disabled = z === 1;
+  syncPanCursor();
+}
+// in full screen the board fills the available area; outside it keeps a readable minimum width
+function applyZoomStyle() {
+  const full = isFull();
+  svg.style.width = (zoomLevel * 100) + '%';
+  svg.style.height = full ? (zoomLevel * 100) + '%' : '';
+  svg.style.minWidth = full ? '0' : (1000 * zoomLevel) + 'px';
+}
+const boardCol = document.querySelector('.board-col');
+const isFull = () => document.fullscreenElement === boardCol || boardCol.classList.contains('full');
+function syncFullUI() {
+  const full = isFull();
+  $('full-btn').setAttribute('aria-pressed', String(full));
+  $('full-btn').textContent = full ? '✕ خروج من كامل الشاشة' : '⛶ كامل الشاشة';
+  $('full-btn').title = full ? 'الخروج من كامل الشاشة' : 'كامل الشاشة';
+  wrapEl.classList.toggle('zoomed', zoomLevel > 1 && !full);
+  document.body.style.overflow = boardCol.classList.contains('full') ? 'hidden' : '';
+  applyZoomStyle();
+  syncPanCursor();
+}
+function toggleFull() {
+  if (isFull()) {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    boardCol.classList.remove('full'); syncFullUI(); return;
+  }
+  const fallback = () => { boardCol.classList.add('full'); syncFullUI(); };
+  try {
+    const p = boardCol.requestFullscreen ? boardCol.requestFullscreen() : null;
+    if (p && p.then) p.then(syncFullUI, fallback); else fallback();
+  } catch (e) { fallback(); }
+}
+$('full-btn').addEventListener('click', toggleFull);
+document.addEventListener('fullscreenchange', syncFullUI);
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && boardCol.classList.contains('full') && $('zoom').hidden && $('report').hidden) toggleFull(); });
+// drag an empty part of the board with the mouse to move it when it is larger than its frame
+let pan = null;
+const canPan = () => wrapEl.scrollWidth > wrapEl.clientWidth + 1 || wrapEl.scrollHeight > wrapEl.clientHeight + 1;
+const syncPanCursor = () => wrapEl.classList.toggle('can-pan', canPan());
+svg.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch' || e.button !== 0) return;
+  if (e.target.closest('[data-tid]') || e.target.closest('[data-wi]') || e.target.closest('.clickable')) return;
+  if (!canPan()) return;
+  pan = { x: e.clientX, y: e.clientY, sl: wrapEl.scrollLeft, st: wrapEl.scrollTop };
+  wrapEl.classList.add('panning');
+  e.preventDefault();
+});
+window.addEventListener('pointermove', e => {
+  if (!pan) return;
+  wrapEl.scrollLeft = pan.sl - (e.clientX - pan.x);
+  wrapEl.scrollTop = pan.st - (e.clientY - pan.y);
+});
+window.addEventListener('pointerup', () => { if (pan) { pan = null; wrapEl.classList.remove('panning'); } });
+window.addEventListener('resize', syncPanCursor);
+$('zoom-in').addEventListener('click', () => setZoom(zoomLevel * 1.3));
+$('zoom-out').addEventListener('click', () => setZoom(zoomLevel / 1.3));
+$('zoom-reset').addEventListener('click', () => setZoom(1));
+const tDist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+wrapEl.addEventListener('touchstart', e => { if (e.touches.length === 2) { pinch = { d: tDist(e.touches), z: zoomLevel }; drag = null; pending = null; drawTemp(); } }, { passive: true });
+wrapEl.addEventListener('touchmove', e => {
+  if (!pinch || e.touches.length !== 2) return;
+  e.preventDefault();
+  setZoom(pinch.z * tDist(e.touches) / pinch.d, (e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
+}, { passive: false });
+wrapEl.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; });
+wrapEl.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); setZoom(zoomLevel * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
+
+/* ---------- lab report ---------- */
+const STUDENT = 'epsl-student';
+const student = { name: '', group: '' };
+try { Object.assign(student, JSON.parse(localStorage.getItem(STUDENT) || '{}')); } catch (e) {}
+const today = () => new Date().toLocaleDateString('ar-IQ');
+function openReport() {
+  const ex = EXPS[state.exp]; if (!ex.steps.length) return;
+  const body = $('rep-body'); body.textContent = '';
+  const h = (tag, text, parent = body, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; parent.appendChild(e); return e; };
+  const meta = h('div', null, body, 'rep-meta');
+  [['rep-name', 'اسم الطالب', 'name'], ['rep-group', 'المرحلة / الشعبة', 'group']].forEach(([id, label, key]) => {
+    const l = h('label', label, meta);
+    const inp = document.createElement('input'); inp.type = 'text'; inp.id = id; inp.value = student[key] || '';
+    inp.addEventListener('input', () => { student[key] = inp.value; try { localStorage.setItem(STUDENT, JSON.stringify(student)); } catch (e) {} });
+    l.appendChild(inp);
+  });
+  const dl = h('label', 'التاريخ', meta); h('span', today(), dl);
+  h('h2', ex.title);
+  const sec = t => { const s = h('section'); h('h3', t, s); return s; };
+  let s = sec('الغرض من التجربة'); h('p', ex.goal, s);
+  s = sec('خطوات العمل');
+  const done = progress[state.exp] || [];
+  const ol = h('ol', null, s, 'rep-steps');
+  ex.steps.forEach((st, i) => h('li', st.t + (done[i] ? '  ✓' : ''), ol, done[i] ? 'ok' : ''));
+  h('p', `أنجز الطالب ${done.filter(Boolean).length} من ${ex.steps.length} خطوات.`, s, 'progress');
+  if (!ex.noLog) {
+    s = sec('جدول القراءات');
+    if (logOf(state.exp).length) { const w = h('div', null, s, 'table-wrap'); w.dir = 'ltr'; w.appendChild($('log-head').parentNode.cloneNode(true)); }
+    else h('p', 'لم تُسجَّل قراءات بعد.', s, 'empty');
+  }
+  const figs = [];
+  if (!$('phasor-card').hidden) figs.push([$('phasor'), $('phasor-title').textContent, $('phasor-note').textContent]);
+  if (!$('curve-card').hidden) figs.push([$('curve'), 'منحنى الحمل', '']);
+  if (state.exp === 'e12') figs.push([$('synchroscope'), 'مقياس التزامن', [...$('sync-cond').children].map(li => li.textContent).join(' · ')]);
+  if (figs.length) {
+    s = sec('الحسابات والرسوم');
+    const fw = h('div', null, s, 'rep-figs');
+    figs.forEach(([el0, cap, note]) => { const f = h('figure', null, fw); f.dir = 'ltr'; f.appendChild(el0.cloneNode(true)); const fc = h('figcaption', cap + (note ? ': ' + note : ''), f); fc.dir = 'rtl'; });
+    if (!$('curve-card').hidden) { const w = h('div', null, s, 'table-wrap'); w.appendChild($('curve-calc').cloneNode(true)); h('p', $('curve-div').textContent, s); }
+  }
+  s = sec('النتائج'); h('p', ex.done, s);
+  if (ex.discuss) {
+    s = sec('المناقشة');
+    const qa = h('div', null, s, 'rep-qa');
+    ex.discuss.forEach((q, i) => { const d = h('div', null, qa); h('b', `${i + 1}- ${q.q}`, d); h('p', q.a, d); });
+  }
+  $('report').hidden = false; $('rep-close').focus({ preventScroll: true }); $('rep-body').scrollTop = 0;
+}
+function reportText() {
+  const ex = EXPS[state.exp], L = [];
+  L.push(ex.title, `اسم الطالب: ${student.name || '—'}    المرحلة / الشعبة: ${student.group || '—'}    التاريخ: ${today()}`, '', 'الغرض من التجربة:', ex.goal, '');
+  const done = progress[state.exp] || [];
+  L.push(`خطوات العمل (أنجز ${done.filter(Boolean).length} من ${ex.steps.length}):`); ex.steps.forEach((st, i) => L.push(`${i + 1}- ${st.t}${done[i] ? ' ✓' : ''}`)); L.push('');
+  const rows = t => [...t.querySelectorAll('tr')].map(tr => [...tr.children].map(c => c.textContent).join('\t'));
+  if (!ex.noLog && logOf(state.exp).length) { L.push('جدول القراءات:', ...rows($('log-head').parentNode), ''); }
+  if (!$('curve-card').hidden) L.push('حسابات منحنى الحمل:', ...rows($('curve-calc')), $('curve-div').textContent, '');
+  if (!$('phasor-card').hidden) L.push($('phasor-title').textContent + ':', $('phasor-note').textContent, '');
+  L.push('النتائج:', ex.done, '');
+  if (ex.discuss) { L.push('المناقشة:'); ex.discuss.forEach((q, i) => L.push(`${i + 1}- ${q.q}`, q.a, '')); }
+  return L.join('\n');
+}
+$('exp-report').addEventListener('click', openReport);
+$('rep-close').addEventListener('click', () => { $('report').hidden = true; $('rep-body').textContent = ''; $('exp-report').focus(); });
+$('report').addEventListener('click', e => { if (e.target.id === 'report') $('rep-close').click(); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('report').hidden) $('rep-close').click(); });
+$('rep-copy').addEventListener('click', () => {
+  const btn = $('rep-copy'), text = reportText();
+  const ok = () => { btn.textContent = 'تم النسخ ✓'; setTimeout(() => { btn.textContent = 'نسخ التقرير'; }, 2000); };
+  const fallback = () => {
+    const rg = document.createRange(); rg.selectNodeContents($('rep-body'));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+    btn.textContent = 'حُدد النص: اضغط Ctrl+C'; setTimeout(() => { btn.textContent = 'نسخ التقرير'; }, 3500);
+  };
+  try { navigator.clipboard.writeText(text).then(ok, fallback); } catch (e) { fallback(); }
+});
+
+/* ---------- usage guide: opens by itself the first time, and from the header button ---------- */
+const GUIDE_SEEN = 'epsl-guide-seen';
+let guideReturn = null;
+function openGuide() { guideReturn = document.activeElement; $('guide').hidden = false; $('guide-close').focus({ preventScroll: true }); $('guide').querySelector('.report-body').scrollTop = 0; }
+function closeGuide() {
+  $('guide').hidden = true;
+  try { localStorage.setItem(GUIDE_SEEN, '1'); } catch (e) {}
+  if (guideReturn && guideReturn.focus) guideReturn.focus();
+}
+$('guide-btn').addEventListener('click', openGuide);
+$('guide-close').addEventListener('click', closeGuide);
+$('guide').addEventListener('click', e => { if (e.target.id === 'guide') closeGuide(); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('guide').hidden) closeGuide(); });
+{ let seen = false; try { seen = localStorage.getItem(GUIDE_SEEN) === '1'; } catch (e) {} if (!seen) openGuide(); }
+
+buildBoard();
+renderSaves();
+state.wires = state.wires.filter(w => TERMS[w.a] && TERMS[w.b]);
+renderSwatches();
+{ const rows = logOf('e10'); E10.simT = Math.min(9, rows.length) * 300; E10.kwh0 = rows.length ? rows[0].kwh0 : null; }
+renderLog();
+update();
+renderClock(); drawCurve();
+syncPanCursor();
+})();
+</script>
+</body>
+</html>
