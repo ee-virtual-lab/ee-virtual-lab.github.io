@@ -53,6 +53,14 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;padd
 .soft{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
 .dot{fill:var(--accent)}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#241d4d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="المختبرات الافتراضية">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<script>try { sessionStorage.setItem("vlab-nav", "1"); } catch (e) {}</script>
 </head>
 <body>
 <header>
@@ -142,5 +150,6 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;padd
 <footer>
   <div class="wrap">المختبرات الافتراضية · قسم الهندسة الكهربائية. تعمل على الحاسبة والموبايل، وتُحفظ قراءات كل طالب على جهازه.</div>
 </footer>
+<script>if ("serviceWorker" in navigator) { addEventListener("load", () => navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {})); }</script>
 </body>
 </html>
