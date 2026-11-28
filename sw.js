@@ -1,6 +1,6 @@
 // Service worker: pages load from the network when online (so updates arrive at once)
 // and from the cache when offline.
-const CACHE = 'vlab-20261127022311';
+const CACHE = 'vlab-20261129005045';
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./networks/", "./networks/index.html"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

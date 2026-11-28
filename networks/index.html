@@ -97,6 +97,24 @@ button:focus-visible,.sw:focus-visible,select:focus-visible{outline:3px solid va
 .board-col:fullscreen .legend,.board-col.full .legend{display:none}
 .board-col:fullscreen .zoom-ctl,.board-col.full .zoom-ctl{margin-bottom:0}
 #full-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+/* full-screen control bar: the page's own controls are moved here while the board fills the screen */
+.fs-bar{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;flex:none}
+.fs-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 10px;min-width:0}
+.fs-group > .fs-tag{font-size:.72rem;font-weight:700;letter-spacing:.02em;color:var(--accent);padding-inline-end:6px;margin-inline-end:2px;border-inline-end:1px solid var(--line);align-self:stretch;display:flex;align-items:center}
+.fs-exp{flex:1 1 auto}
+.fs-view{flex:0 0 auto}
+.fs-wire{flex:1 1 100%;order:3}
+.fs-bar .zoom-ctl button.ico{min-width:34px;padding:5px 8px;font-size:1rem;line-height:1.2}
+.fs-bar button{padding:5px 11px;font-size:.84rem;border-radius:8px;white-space:nowrap}
+.fs-bar .zoom-ctl{margin:0;gap:6px}
+.fs-bar .zoom-ctl > span{display:none}
+.fs-bar .zoom-ctl button{padding:5px 11px}
+.fs-bar select{width:auto;min-width:150px;flex:0 1 210px;font-size:.88rem;padding:5px 8px}
+.fs-bar .status{padding:4px 12px;font-size:.82rem}
+.fs-bar .swatches{gap:5px;padding-inline-end:4px}
+.fs-bar .swatches span{font-size:.78rem}
+.fs-bar .sw{width:22px;height:22px}
+@media (max-height:560px){.fs-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;gap:6px}.fs-group{flex:none;flex-wrap:nowrap;padding:4px 8px}.fs-group > .fs-tag{display:none}.fs-view{order:0}.fs-wire{order:1}.fs-exp{order:2}.fs-bar button{padding:4px 9px;font-size:.8rem}}
 .check{margin-top:10px;background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px}
 .check.ok{border-color:var(--ok)} .check.ok strong{color:var(--ok)}
 .check.bad{border-color:var(--danger)} .check.bad strong{color:var(--danger)}
@@ -305,6 +323,11 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 
   <main class="app">
     <section class="board-col">
+      <div class="fs-bar" id="fs-bar" hidden>
+        <div class="fs-group fs-exp" role="group" aria-label="التجربة"><span class="fs-tag">التجربة</span></div>
+        <div class="fs-group fs-wire" role="group" aria-label="الأسلاك"><span class="fs-tag">الأسلاك</span></div>
+        <div class="fs-group fs-view" role="group" aria-label="العرض"><span class="fs-tag">العرض</span></div>
+      </div>
       <div class="zoom-ctl" role="toolbar" aria-label="حجم اللوحة">
         <span>حجم اللوحة</span>
         <button id="zoom-in" title="تكبير">+ تكبير</button>
@@ -404,9 +427,9 @@ input[type=range]{width:100%;accent-color:var(--accent)}
         <details class="ren-help">
           <summary>طريقة التشغيل</summary>
           <ol>
-            <li>صل طرفي اللوح الشمسي تحت اللوح (+ و −) إلى طرفي 12v أعلى صندوق Renewable energy: الأحمر مع الأحمر والأسود مع الأسود.</li>
-            <li>حرّك شدة الإشعاع، ولاحظ أميتر اللوح (بجانب اللوح الشمسي) وضوء الشحن الأخضر على الشاحن (Controller) وزيادة شحن البطارية.</li>
-            <li>اضغط «تشغيل العاكس» فيظهر 220 V متناوب على طرفي 220v output (الأحمر L والأسود N) ويضيء ضوء العاكس.</li>
+            <li>صل + اللوح الشمسي (تحت اللوح) إلى + أميتر اللوح، ومن − الأميتر إلى + 12v أعلى صندوق Renewable energy، ثم صل − اللوح إلى − 12v.</li>
+            <li>حرّك شدة الإشعاع، ولاحظ أميتر اللوح (بجانب اللوح الشمسي) وزيادة شحن البطارية في البطاقة.</li>
+            <li>اضغط «تشغيل العاكس» فيظهر 220 V متناوب على طرفي 220v output (A.C) أسفل الصندوق.</li>
             <li>صل حملاً بين طرفي المخرج، مثلاً W1 ثم A1 ثم R1، ولاحظ القدرة المسحوبة وتفريغ البطارية. أقصى قدرة للعاكس 300 W.</li>
           </ol>
         </details>
@@ -556,8 +579,10 @@ const state = {
   on: false, tripped: false, sel: null, color: 'red', exp: 'free', logs: {}, syncClosed: false, kwh: 0
 };
 const progress = {};
+let supMode = 'LL';   // supply voltmeter: 'LL' line voltages, 'LN' phase voltages
 // free mode keeps its own board, separate from the experiments' circuits
 let freeBoard = { wires: [], steps: {} };
+let fsMoved = null;   // controls moved into the full-screen bar
 // synchronous generator: f = turbine speed, v = phase EMF set by excitation, ang = EMF angle of phase R vs grid (deg)
 const gen = { running: false, locked: false, f: 49.2, v: 200, ang: 0, msg: '' };
 const ZG = cx(1, 15);   // generator internal (synchronous) impedance per phase
@@ -566,7 +591,7 @@ const ren = { G: 600, inverter: false, soc: 0.5, speed: 60, msg: '' };
 const ZINV = cx(0.8, 0);
 const angDeg = z => Math.atan2(z.im, z.re) * 180 / Math.PI;
 const normDeg = a => ((a % 360) + 540) % 360 - 180;
-const STORE = 'epsl-sim-v2';
+const STORE = 'epsl-sim-v3';   // v3: release — older saved boards (test wiring) are not restored
 let TERMS = {};
 try {
   const s = JSON.parse(localStorage.getItem(STORE) || 'null');
@@ -656,7 +681,8 @@ function indicator(id, x, y, r, unit) {
   txt(x, y + r * 0.42, '', 'b-mono', { 'text-anchor': 'middle', id: 'ind-' + id, style: `font-size:${r * 0.72}px;fill:${on}` });
 }
 const ANALOG = {};
-function analog(id, x, y, w, h, min, max, unit, tag = true) {
+// every = number a label on every N-th of the 10 ticks (5 → ends + middle; 2 → each whole unit, drawn above the arc)
+function analog(id, x, y, w, h, min, max, unit, tag = true, labels = null, every = 5) {
   el('rect', { x, y, width: w, height: h, rx: 2, fill: '#1b1d21' }, G);
   el('rect', { x: x + 3, y: y + 3, width: w - 6, height: h - 6, fill: '#fdfdfb' }, G);
   const c0 = x + w / 2, c1 = y + h - 9, R = h - 22;
@@ -665,9 +691,13 @@ function analog(id, x, y, w, h, min, max, unit, tag = true) {
   path(`M${ax} ${ay} A${R} ${R} 0 0 1 ${bx} ${by}`, '#222', 0.9);
   el('path', { d: `M${pt(30, R)[0]} ${pt(30, R)[1]} A${R} ${R} 0 0 1 ${bx} ${by}`, stroke: '#d0202f', 'stroke-width': 2, fill: 'none' }, G);
   for (let i = 0; i <= 10; i++) {
-    const a = -45 + 9 * i, [x1, y1] = pt(a, R), [x2, y2] = pt(a, R - (i % 5 ? 3 : 5));
+    const a = -45 + 9 * i, [x1, y1] = pt(a, R), [x2, y2] = pt(a, R - (i % every ? 3 : 5));
     line(x1, y1, x2, y2, '#222', 0.7);
-    if (i % 5 === 0) { const [tx, ty] = pt(a, R - 10); txt(tx, ty + 2, String(min + (max - min) * i / 10), 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:5.5px' }); }
+    if (i % every === 0) {
+      let [tx, ty] = pt(a, every < 5 ? R + 3 : R - 10);
+      if (every < 5) tx = Math.max(x + 5.6, Math.min(x + w - 5.6, tx));   // keep the end numbers inside the face
+      txt(tx, ty + 2, labels ? labels[i / every] : String(+(min + (max - min) * i / 10).toFixed(2)), 'b-tiny', { 'text-anchor': 'middle', style: `font-size:${every < 5 ? 5 : 5.5}px` });
+    }
   }
   // unit symbol beside the needle pivot (the needle only sweeps above it), clear of the scale numbers
   txt(c0 + 6, c1 + 2.5, unit, 'b-lbl', { 'text-anchor': 'start', style: 'font-size:7px' });
@@ -687,7 +717,6 @@ function lcd(id, x, y, w, h) {
   el('rect', { x: x + 4, y: y + 4, width: w - 8, height: h - 8, fill: '#b9d27e' }, G);
   txt(x + 7, y + h / 2 + 2, 'W', 'b-mono', { style: 'font-size:6px;fill:#2a3a14' });
   txt(x + w - 7, y + h / 2 + 3, '0.0', 'b-mono', { 'text-anchor': 'end', id: id + '-p', style: 'font-size:12px;fill:#1f2a12' });
-  txt(x + w - 7, y + h - 7, 'PF ---', 'b-mono', { 'text-anchor': 'end', id: id + '-pf', style: 'font-size:6px;fill:#1f2a12' });
   txt(x, y - 3, id, 'b-tag');
 }
 { const a = analog, d = digital, l = lcd, i = indicator;
@@ -710,6 +739,77 @@ function tower(cx0) {
   }
 }
 
+// power-factor meter: needle at the centre for cos φ = 1, right = lagging, left = leading
+// drawn like the board's TAIFA TF-72 meter: pivot in the lower-right corner, a quarter-circle scale
+// from .5 LEAD (left, horizontal) up through 1 (top-left diagonal) to .5 LAG (straight up)
+function pfMeter(id, x, y) {
+  const w = 54, h = 54;
+  grp(id, () => {
+    el('rect', { x, y, width: w, height: h, rx: 2, fill: '#1b1d21' }, G);
+    el('rect', { x: x + 3, y: y + 3, width: w - 6, height: h - 6, fill: '#fdfdfb' }, G);
+    const px = x + w - 11, py = y + h - 11, R = 36;
+    // scale angle (degrees, maths convention) for a phase angle φ in degrees: lead −60 → 180°, 0 → 135°, lag +60 → 90°
+    const th = phi => 135 - phi * 0.75;
+    const pt = (t, r) => [px + r * Math.cos(t * Math.PI / 180), py - r * Math.sin(t * Math.PI / 180)];
+    const [ax, ay] = pt(180, R), [bx, by] = pt(90, R);
+    path(`M${ax} ${ay} A${R} ${R} 0 0 1 ${bx} ${by}`, '#222', 0.8);
+    for (let phi = -60; phi <= 60; phi += 5) {
+      const t = th(phi), [x1, y1] = pt(t, R), [x2, y2] = pt(t, R + 2.6);
+      line(x1, y1, x2, y2, '#222', 0.5);
+    }
+    [0.5, 0.7, 0.9].forEach(pf => {
+      const a = Math.acos(pf) * 180 / Math.PI;
+      [-a, a].forEach(phi => {
+        const t = th(phi), [x1, y1] = pt(t, R - 3.5), [x2, y2] = pt(t, R + 2.6), [lx, ly] = pt(t, R - 8);
+        line(x1, y1, x2, y2, '#111', 1.1);
+        txt(lx, ly + 1.4, String(pf).slice(1), 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:3.8px' });
+      });
+    });
+    { const t = th(0), [x1, y1] = pt(t, R - 3.5), [x2, y2] = pt(t, R + 2.6), [lx, ly] = pt(t, R - 8); line(x1, y1, x2, y2, '#111', 1.1); txt(lx, ly + 1.5, '1', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:4.2px' }); }
+    txt(x + 6, y + 11, 'COSφ', 'b-lbl', { style: 'font-size:6px;letter-spacing:.2px' });
+    txt(x + 20, y + 47.5, 'LEAD', 'b-tiny', { style: 'font-size:3.6px' });
+    txt(px, y + 24.5, 'LAG', 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:3.6px' });
+    el('line', { x1: px, y1: py, x2: px - (R - 3) * Math.SQRT1_2, y2: py - (R - 3) * Math.SQRT1_2, stroke: '#1b1d21', 'stroke-width': 1.3,
+      'stroke-linecap': 'round', id: id + '-needle', class: 'needle', style: `transform-origin:${px}px ${py}px;transform:rotate(-50deg)` }, G);
+    el('circle', { cx: px, cy: py, r: 4.2, fill: '#1b1d21' }, G);
+    el('circle', { cx: px, cy: py, r: 2.4, fill: '#f2f0e8' }, G);
+    el('rect', { x: px + 3.5, y: py - 9, width: 3.2, height: 4.2, rx: .8, fill: '#1b1d21' }, G);
+    txt(x, y - 3, id, 'b-tag');
+  });
+}
+// IN L → coil → L OUT, and N below OUT tied to IN through the voltage-coil resistor, as printed on the board
+function pfTerminals(id, xi, xo, y) {
+  const P = '#3b3fa8';
+  term(id + 'i', xi, y, 'red'); term(id + 'o', xo, y, 'red'); term(id + 'n', xo, y + 15, 'black');
+  txt(xi - 14, y + 3, 'IN', 'b-tiny'); txt(xo + 9, y + 3, 'OUT', 'b-tiny'); txt(xo + 9, y + 18, 'N', 'b-lbl', { style: 'font-size:8px' });
+  coil(xi + 8, xo - 8, y);
+  path(`M${xi} ${y + 6} L${xi} ${y + 15} L${xi + 7} ${y + 15}`, P, 1);
+  zig(xi + 7, xo - 9, y + 15, 2.2, P, 1);
+}
+// quarter-scale panel meter (pivot in the lower-right corner, 0 on the left, full scale straight up)
+function quarterMeter(id, x, y, w, h, min, max, unit) {
+  grp(id, () => {
+    el('rect', { x, y, width: w, height: h, rx: 2, fill: '#1b1d21' }, G);
+    el('rect', { x: x + 3, y: y + 3, width: w - 6, height: h - 6, fill: '#fdfdfb' }, G);
+    const px = x + w - 11, py = y + h - 11, R = Math.min(w, h) - 18;
+    const pt = (t, r) => [px + r * Math.cos(t * Math.PI / 180), py - r * Math.sin(t * Math.PI / 180)];
+    const [ax, ay] = pt(180, R), [bx, by] = pt(90, R);
+    path(`M${ax} ${ay} A${R} ${R} 0 0 1 ${bx} ${by}`, '#222', 0.8);
+    for (let i = 0; i <= 20; i++) {
+      const t = 180 - 90 * i / 20, major = i % 4 === 0;
+      const [x1, y1] = pt(t, R), [x2, y2] = pt(t, R + (major ? 3.4 : 2));
+      line(x1, y1, x2, y2, '#222', major ? 0.9 : 0.5);
+      if (major && i > 0) { const [lx, ly] = pt(t, R - 6.5); txt(lx, ly + 1.4, String(min + (max - min) * i / 20), 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:3.7px' }); }
+    }
+    txt(x + 7, y + 12, unit, 'b-lbl', { style: 'font-size:7px' });
+    el('line', { x1: px, y1: py, x2: px - (R - 2) * Math.SQRT1_2, y2: py - (R - 2) * Math.SQRT1_2, stroke: '#1b1d21', 'stroke-width': 1.2,
+      'stroke-linecap': 'round', id: id + '-needle', class: 'needle', style: `transform-origin:${px}px ${py}px;transform:rotate(-45deg)` }, G);
+    el('circle', { cx: px, cy: py, r: 4, fill: '#1b1d21' }, G);
+    el('circle', { cx: px, cy: py, r: 2.3, fill: '#f2f0e8' }, G);
+    el('circle', { cx: px + 2, cy: py + 6, r: 1.8, fill: '#1b1d21' }, G);
+    ANALOG[id] = { min, max };
+  });
+}
 function buildBoard() {
   // frame + panel
   el('rect', { x: 120, y: 163, width: 1122, height: 766, rx: 5, fill: '#ebe4d0', stroke: '#cdc3a6' }, G);
@@ -728,12 +828,29 @@ function buildBoard() {
   brk.addEventListener('click', toggleBreaker);
   brk.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleBreaker(); } });
 
+  // KASE KV3-72 three-phase voltmeter: three displays (L1-L2, L2-L3, L3-L1); SELECT switches to phase voltages
   grp('SUP', () => {
-    el('rect', { x: 209, y: 248, width: 58, height: 54, rx: 2, fill: '#1c1e22' }, G);
-    el('rect', { x: 213, y: 252, width: 50, height: 46, fill: '#f2f3f1' }, G);
-    el('rect', { x: 218, y: 260, width: 40, height: 18, fill: '#170606' }, G);
-    txt(254, 274, '000', 'b-mono', { 'text-anchor': 'end', id: 'sup-val', style: 'font-size:13px;fill:#ff3b30' });
-    txt(238, 291, 'V  L-L', 'b-tiny', { 'text-anchor': 'middle' });
+    const x0 = 209, y0 = 248;
+    el('rect', { x: x0, y: y0, width: 58, height: 54, rx: 2, fill: '#1c1e22' }, G);
+    el('rect', { x: x0 + 3, y: y0 + 3, width: 18, height: 48, fill: '#f2f3f1' }, G);
+    txt(x0 + 4.5, y0 + 6.9, 'KASE', 'b-lbl', { style: 'font-size:3.4px' });
+    txt(x0 + 4.5, y0 + 49, 'KV3-72', 'b-lbl', { style: 'font-size:3.2px' });
+    [0, 1, 2].forEach(i => {
+      const y = y0 + 5 + i * 12;
+      txt(x0 + 20, y + 6.4, '~V', 'b-lbl', { 'text-anchor': 'end', style: 'font-size:3.4px' });
+      el('rect', { x: x0 + 22, y, width: 24, height: 10, fill: '#170606', stroke: '#3a3d42', 'stroke-width': .4 }, G);
+      txt(x0 + 44.6, y + 8.2, '888', 'b-mono', { 'text-anchor': 'end', style: 'font-size:8px;fill:#ff3b30;opacity:.12' });
+      txt(x0 + 44.6, y + 8.2, '', 'b-mono', { 'text-anchor': 'end', id: 'sup-v' + i, style: 'font-size:8px;fill:#ff3b30' });
+      el('circle', { cx: x0 + 48.6, cy: y + 5, r: 1.3, fill: '#4a1212', id: 'sup-led' + i }, G);
+      txt(x0 + 50.6, y + 4, '', 'b-tiny', { id: 'sup-la' + i, style: 'font-size:2.6px;fill:#e8eaed' });
+      txt(x0 + 50.6, y + 8, '', 'b-tiny', { id: 'sup-lb' + i, style: 'font-size:2.6px;fill:#e8eaed' });
+    });
+    txt(x0 + 23, y0 + 48.5, 'VOLTMETER', 'b-tiny', { style: 'font-size:3px;fill:#e8eaed' });
+    txt(x0 + 47, y0 + 42.3, 'SELECT', 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:2.6px;fill:#e8eaed' });
+    const sb = el('rect', { x: x0 + 42.5, y: y0 + 43.2, width: 9, height: 6.6, rx: 1, fill: '#dcdfe3', stroke: '#9aa1aa', 'stroke-width': .4,
+      id: 'sup-select', style: 'cursor:pointer' }, G);
+    el('title', {}, sb, 'SELECT: الجهد الخطي أو الطوري');
+    sb.addEventListener('click', e => { e.stopPropagation(); supMode = supMode === 'LL' ? 'LN' : 'LL'; if (last) render(last); if (zoomId === 'SUP') updateZoom(); });
   });
   lamp('on', 286, 262, 8, 'green');
   lamp('off', 286, 290, 8, 'red');
@@ -754,12 +871,20 @@ function buildBoard() {
   txt(158, 476, 'IN', 'b-tiny'); coil(178, 204, 473); txt(222, 476, 'OUT', 'b-tiny');
   term('W1i', 171, 473, 'red'); term('W1o', 211, 473, 'red'); term('W1n', 205, 487, 'black'); txt(214, 490, 'N', 'b-lbl', { style: 'font-size:9px' });
   line(191, 473, 205, 487, '#1d1f23', .8);
-  analog('A4', 258, 412, 54, 54, 0, 5, 'A');
-  txt(252, 476, 'IN', 'b-tiny'); coil(274, 300, 473); txt(316, 476, 'OUT', 'b-tiny');
-  term('A4p', 267, 473, 'red'); term('A4n', 307, 473, 'red');
+  pfMeter('PF1', 258, 412);
+  pfTerminals('PF1', 267, 307, 473);
 
-  [507, 527, 548].forEach(y => dead(157, y, 'red'));
-  txt(178, 528, 'A.C', 'b-lbl', { transform: 'rotate(-90 178 528)', 'text-anchor': 'middle', style: 'font-size:9px' });
+  // second supply outlet (A.C 380 V): R S T N, the same supply as the main terminals after the breaker
+  [['R', 499], ['S', 517], ['T', 535]].forEach(([q, y]) => {
+    term('AC' + q, 158, y, 'red');
+    txt(150.5, y + 3.2, q, 'b-lbl', { 'text-anchor': 'end', style: 'font-size:8.5px' });
+  });
+  term('ACN', 158, 557, 'black');
+  el('rect', { x: 143.5, y: 552, width: 7.5, height: 9, fill: '#f4ecdc', stroke: '#e2d4bb', 'stroke-width': .4 }, G);
+  txt(147.3, 559.3, 'N', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:6.5px;fill:#b99b6b' });
+  txt(177, 504, 'A.C', 'b-lbl', { transform: 'rotate(-90 177 504)', 'text-anchor': 'middle', style: 'font-size:8px' });
+  el('rect', { x: 171.5, y: 513, width: 11, height: 26, fill: '#f4ecdc', stroke: '#e2d4bb', 'stroke-width': .4 }, G);
+  txt(177, 526, '380 v', 'b-lbl', { transform: 'rotate(-90 177 526)', 'text-anchor': 'middle', style: 'font-size:6.5px;fill:#b99b6b' });
   digital('V1', 190, 508, 52, 28);
   term('V1p', 204, 551, 'red'); term('V1n', 229, 551, 'black');
   analog('V2', 262, 498, 54, 54, 0, 500, 'V');
@@ -772,27 +897,50 @@ function buildBoard() {
   for (let i = 1; i < 4; i++) line(160 + i * 24.5, 584, 160 + i * 24.5, 693, '#9fb4e6', .8);
   for (let i = 1; i < 6; i++) line(160, 584 + i * 18.2, 258, 584 + i * 18.2, '#9fb4e6', .8);
   el('rect', { x: 166, y: 588, width: 30, height: 9, fill: '#f6f1d8' }, G); txt(181, 595, 'Solar cell', 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:5.5px' });
-  analog('SOL', 271, 594, 45, 46, 0, 1, 'A', false);   // panel output ammeter
+  analog('SOL', 271, 594, 45, 46, 0, 5, 'A', false, null, 2);   // panel output ammeter, numbered 0..5
   el('circle', { cx: 293, cy: 633, r: 4, fill: '#d7dbe0', stroke: '#777' }, G);
+  term('SOLp', 282, 656, 'red'); term('SOLn', 305, 656, 'black');
+  txt(274, 659.5, '+', 'b-lbl', { 'text-anchor': 'end', style: 'font-size:9px' }); txt(313, 659.5, '−', 'b-lbl', { style: 'font-size:9px' });
   term('Sol_n', 217, 722, 'black'); term('Sol_p', 240, 722, 'red'); txt(250, 726, '+', 'b-lbl', { style: 'font-size:9px' });
 
-  el('rect', { x: 155, y: 740, width: 135, height: 165, fill: 'none', stroke: '#1d1f23', 'stroke-dasharray': '3 3' }, G);
-  txt(222, 757, 'Renewable energy', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:11px;fill:#2b3fa8' });
-  txt(232, 778, '12v', 'b-tiny'); term('Ctl_n', 226, 777, 'black'); term('Ctl_p', 258, 777, 'red'); txt(265, 780, '+', 'b-lbl', { style: 'font-size:8px' });
-  el('rect', { x: 205, y: 786, width: 60, height: 14, fill: '#f3f5f8', stroke: '#1d1f23' }, G); txt(235, 796, 'Controller', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:8.5px' });
-  el('circle', { cx: 260, cy: 793, r: 2.6, fill: '#124a24', id: 'led-chg' }, G);
-  path('M235 800 L235 842 M218 800 L218 818 L182 818 L182 836', '#2b3fa8', 1.2);
-  el('rect', { x: 162, y: 836, width: 26, height: 16, fill: '#1d1f23' }, G);
-  el('rect', { x: 164, y: 838, width: 11, height: 12, fill: '#2bb85a', id: 'bat-fill' }, G);
-  el('rect', { x: 188, y: 840, width: 2.5, height: 8, fill: '#1d1f23' }, G);
-  txt(175, 847, 'Battery', 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:5px;fill:#ddd' });
-  el('rect', { x: 205, y: 842, width: 60, height: 14, fill: '#f3f5f8', stroke: '#1d1f23' }, G); txt(235, 852, 'Inverter', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:8.5px' });
-  el('circle', { cx: 260, cy: 849, r: 2.6, fill: '#4a1212', id: 'led-inv' }, G);
-  txt(253, 836, '12v', 'b-tiny'); txt(265, 836, 'input', 'b-tiny');
-  path('M222 856 L222 872 M248 856 L248 872', '#1d1f23', 1);
-  term('Inv_L', 222, 878, 'red'); term('Inv_N', 248, 878, 'black');
-  txt(235, 896, 'A.C', 'b-tiny', { 'text-anchor': 'middle' });
-  el('rect', { x: 258, y: 874, width: 16, height: 8, fill: '#f6f1d8' }, G); txt(266, 880, '220v', 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:5px' }); txt(260, 890, 'output', 'b-tiny');
+  // Renewable energy box, drawn like the board: − 12v + on top, Controller, the two DC bus lines down
+  // through the Inverter to the A.C output, and the battery tied to the bus (red +, blue −)
+  el('rect', { x: 155, y: 740, width: 135, height: 165, fill: 'none', stroke: '#1d1f23', 'stroke-width': 1.3, 'stroke-dasharray': '4 3' }, G);
+  txt(222.5, 757, 'Renewable energy', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:#4a3a9b' });
+  const RB = '#1d1f23';
+  txt(199, 776, '−', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:11px' });
+  txt(227.5, 775, '12v', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:7px' });
+  txt(256, 776.5, '+', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:10px' });
+  line(210, 778, 210, 783, RB, 1.4); line(245, 778, 245, 783, RB, 1.4);
+  el('rect', { x: 192, y: 783, width: 71, height: 15, rx: 4, fill: '#fff', stroke: RB, 'stroke-width': 1.4 }, G);
+  txt(227.5, 794, 'Controller', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:8.5px;fill:#4a3a9b' });
+  // DC bus: two lines from the controller down through the inverter to the output terminals
+  line(210, 798, 210, 842, RB, 1.4); line(245, 798, 245, 842, RB, 1.4);
+  path('M210 857 L210 868 L218 874 M245 857 L245 868 L237 874', RB, 1.4);
+  // battery and its leads
+  el('rect', { x: 160, y: 828, width: 28, height: 16, rx: 1.5, fill: '#3c3d40' }, G);
+  el('rect', { x: 162, y: 840.5, width: 11, height: 1.8, fill: '#2bb85a', id: 'bat-fill' }, G);
+  txt(174, 838.5, 'Battery', 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:5px;fill:#e8eaed' });
+  el('rect', { x: 164, y: 825.5, width: 3, height: 2.5, fill: '#d0202f' }, G);
+  el('rect', { x: 181, y: 825.5, width: 3, height: 2.5, fill: '#1e66d0' }, G);
+  txt(162.5, 823.5, '+', 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:5px' });
+  txt(185.5, 823.5, '−', 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:5px' });
+  path('M165.5 825.5 L165.5 812 L245 812', '#d0202f', 1.2);
+  path('M182.5 825.5 L182.5 820 L210 820', '#1e66d0', 1.2);
+  el('circle', { cx: 245, cy: 812, r: 1.6, fill: RB }, G); el('circle', { cx: 210, cy: 820, r: 1.6, fill: RB }, G);
+  txt(219, 838, '12v', 'b-lbl', { style: 'font-size:6.5px' });
+  txt(252, 838, 'input', 'b-lbl', { style: 'font-size:6.5px' });
+  el('rect', { x: 192, y: 842, width: 71, height: 15, rx: 4, fill: '#fff', stroke: RB, 'stroke-width': 1.4 }, G);
+  txt(227.5, 853, 'Inverter', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:8.5px;fill:#4a3a9b' });
+  term('Ctl_n', 210, 772, 'black'); term('Ctl_p', 245, 772, 'red');
+  term('Inv_L', 219, 880, 'red'); term('Inv_N', 236, 880, 'red');
+  txt(227.5, 897, 'A.C', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:5.5px' });
+  el('rect', { x: 254, y: 873, width: 20, height: 9, rx: 1, fill: '#fbf3e6', stroke: '#e6d3b8', 'stroke-width': .5 }, G);
+  txt(264, 880, '220 v', 'b-tiny', { 'text-anchor': 'middle', style: 'font-size:5.5px;fill:#c9853a' });
+  txt(264, 891, 'output', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:6.5px' });
+  // charge / inverter state lights are not on the real board; kept hidden so the code that sets them still works
+  el('circle', { cx: 0, cy: 0, r: 0, id: 'led-chg', style: 'display:none' }, G);
+  el('circle', { cx: 0, cy: 0, r: 0, id: 'led-inv', style: 'display:none' }, G);
 
   /* --- KWH --- */
   el('rect', { x: 298, y: 666, width: 133, height: 56, rx: 3, fill: '#fff7c2', stroke: '#e5cf55' }, G);
@@ -816,30 +964,40 @@ function buildBoard() {
   zig(345, 392, 856, 3, '#d0202f', 1.2); path('M340 840 L340 856 L345 856', '#d0202f', 1.2); txt(414, 860, 'N', 'b-lbl', { style: 'font-size:9px' });
 
   /* --- transmission line --- */
-  el('rect', { x: 328, y: 283, width: 540, height: 287, fill: 'none', stroke: '#1d1f23', 'stroke-dasharray': '3 3' }, G);
+  // laid out like the board: each phase line drops to a blue tap (top row) at both ends; the second blue
+  // row feeds the line-to-earth capacitors down to a green earth terminal; the earth return circuit runs
+  // between the two middle green terminals. Along each line: shunt C, test point, R ... L, test point, shunt C.
+  el('rect', { x: 328, y: 283, width: 540, height: 287, fill: 'none', stroke: '#1d1f23', 'stroke-width': 1.3, 'stroke-dasharray': '4 3' }, G);
   txt(605, 320, 'transmission line', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:20px;fill:#4a3a9b' });
-  tower(382); tower(810);
-  [['R', 345], ['S', 398], ['T', 452]].forEach(([p, y]) => {
+  tower(382); tower(812);
+  const KL = '#1d1f23';
+  const LEFT_X = [405, 429, 453], RIGHT_X = [748, 773, 799];
+  [['R', 345], ['S', 398], ['T', 452]].forEach(([p, y], i) => {
     txt(357, y + 5, p, 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:15px' });
     txt(840, y + 5, p, 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:15px' });
-    line(382, y, 520, y, '#1d1f23', 1.8); line(570, y, 630, y, '#1d1f23', 1.8); line(680, y, 812, y, '#1d1f23', 1.8);
-    zig(520, 570, y, 4); coil(630, 680, y, '#1d1f23');
-    capV(480, y, y + 22, 12); capV(715, y, y + 21, 12);
-    line(740, y, 740, y + 12, '#1d1f23', 1.2); line(760, y, 760, y + 12, '#1d1f23', 1.2);
+    line(382, y, 530, y, KL, 1.6); line(562, y, 640, y, KL, 1.6); line(676, y, 812, y, KL, 1.6);
+    zig(530, 562, y, 3.5); coil(640, 676, y, KL);
+    capV(480, y, y + 16, 11); capV(724, y, y + 15, 11);
+    line(LEFT_X[i], y, LEFT_X[i], 481, KL, 1.1); line(RIGHT_X[i], y, RIGHT_X[i], 481, KL, 1.1);
     term('TLs_' + p, 382, y, 'red'); term('TLr_' + p, 812, y, 'red');
-    term('TLa_' + p, 505, y, 'black'); term('TLm_' + p, 600, y, 'black'); term('TLb_' + p, 690, y, 'black');
-    term('TLcs_' + p, 480, y + 26, 'black'); term('TLcr_' + p, 715, y + 26, 'black');
+    term('TLa_' + p, 506, y, 'black'); term('TLb_' + p, 698, y, 'black');
+    TERMS['TLm_' + p] = { id: 'TLm_' + p, x: 600, y, hidden: true };   // node between R and L (not a socket on the board)
+    term('TLcs_' + p, 480, y + 22, 'black'); term('TLcr_' + p, 724, y + 21, 'black');
+    term('TLtL_' + p, LEFT_X[i], 487, 'blue'); term('TLtR_' + p, RIGHT_X[i], 487, 'blue');
   });
-  [408, 432, 456].forEach((x, k) => { term('TLbl' + k, x, 485, 'blue'); capV(x, 492, 528, 10); el('circle', { cx: x, cy: 515, r: 3.5, fill: '#1f5fbf' }, G); });
-  [740, 764, 788].forEach((x, k) => { term('TLbr' + k, x, 485, 'blue'); capV(x, 492, 528, 10); el('circle', { cx: x, cy: 515, r: 3.5, fill: '#1f5fbf' }, G); });
-  line(404, 532, 460, 532, '#1d1f23', 1.3); for (let x = 408; x <= 456; x += 6) line(x, 532, x - 5, 540, '#1d1f23', .9);
-  line(736, 532, 792, 532, '#1d1f23', 1.3); for (let x = 740; x <= 788; x += 6) line(x, 532, x - 5, 540, '#1d1f23', .9);
-  path('M456 532 L456 545', '#1d1f23', 1); path('M740 532 L740 545', '#1d1f23', 1);
-  term('TLgL', 458, 551, 'green'); term('TLgR', 712, 551, 'green');
-  path('M466 551 L582 551 L582 543 L590 543 L590 559 L598 559 L598 551 L704 551', '#1d1f23', 1.8);
-  txt(590, 496, 'LINE MODEL  TM 199', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:11px' });
-  txt(590, 510, '77 kv line with an earth wire of 136 km', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:11px' });
-  txt(590, 525, 'EARTH RETURN CIRCUIT', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:11px' });
+  // second blue row → capacitors → earth bus → green earth terminal (left and right)
+  LEFT_X.forEach((x, k) => { term('TLbl' + k, x, 517, 'blue'); capV(x, 523, 549, 9); });
+  RIGHT_X.forEach((x, k) => { term('TLbr' + k, x, 517, 'blue'); capV(x, 523, 549, 9); });
+  line(400, 549, 466, 549, KL, 1.3); for (let x = 404; x <= 446; x += 6) line(x, 549, x - 5, 557, KL, .9);
+  line(737, 549, 805, 549, KL, 1.3); for (let x = 756; x <= 802; x += 6) line(x, 549, x - 5, 557, KL, .9);
+  path('M466 549 L466 551', KL, 1.3); path('M737 549 L737 551', KL, 1.3);
+  term('TLgL', 466, 556, 'green'); term('TLgR', 737, 556, 'green');
+  // earth return circuit between the two middle green terminals
+  term('TLeL', 494, 556, 'green'); term('TLeR', 709, 556, 'green');
+  path('M500 556 L593 556 L593 548 L598 548 L598 563 L604 563 L604 548 L609 548 L609 556 L703 556', KL, 1.6);
+  txt(605, 492, 'LINE MODEL  TM 199', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:10.5px' });
+  txt(605, 507, '77 kv line with an earth wire of 136 km', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:10.5px' });
+  txt(605, 522, 'EARTH RETURN CIRCUIT', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:10.5px' });
 
   /* --- six digital meters --- */
   [['A1', 413], ['A2', 471], ['A3', 529], ['A6', 619], ['A7', 677], ['A8', 735]].forEach(([id, x]) => {
@@ -852,38 +1010,52 @@ function buildBoard() {
   lcd('W2', 888, 311, 58, 36);
   txt(876, 365, 'IN', 'b-tiny'); coil(906, 932, 362); txt(950, 365, 'OUT', 'b-tiny');
   term('W2i', 898, 362, 'red'); term('W2o', 940, 362, 'red'); term('W2n', 940, 377, 'black'); line(919, 362, 932, 377, '#1d1f23', .8);
-  analog('A5', 893, 397, 54, 54, 0, 5, 'A');
-  txt(876, 466, 'IN', 'b-tiny'); coil(906, 932, 463); txt(950, 466, 'OUT', 'b-tiny');
-  term('A5p', 898, 463, 'red'); term('A5n', 940, 463, 'red');
+  pfMeter('PF2', 893, 397);
+  pfTerminals('PF2', 898, 940, 463);
   analog('V6', 892, 498, 55, 55, 0, 500, 'V');
   term('V6p', 905, 566, 'red'); term('V6n', 934, 566, 'black');
-  analog('F1', 896, 592, 47, 44, 45, 55, 'Hz');
-  term('F1p', 907, 647, 'red'); term('F1n', 932, 647, 'black');
+  analog('A9', 896, 592, 47, 44, 0, 5, 'A', true, null, 2);   // numbered 0,1,2,3,4,5 like the real meter
+  term('A9p', 907, 647, 'red'); term('A9n', 932, 647, 'red');
 
   /* --- danger sign + generator (next stage) --- */
   el('path', { d: 'M880 632 L912 690 L848 690 Z', fill: '#ffd400', stroke: '#111', 'stroke-width': 3, 'stroke-linejoin': 'round' }, G);
   path('M884 648 l-6 14 h8 l-5 14', '#111', 2.2); el('circle', { cx: 872, cy: 676, r: 3, fill: '#111' }, G);
   el('rect', { x: 844, y: 695, width: 72, height: 22, fill: '#fff', stroke: '#9aa1aa' }, G);
   txt(880, 711, 'DANGER', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:13px;fill:#d0202f' });
-  [['R', 742], ['S', 768], ['T', 794]].forEach(([p, y]) => {
-    txt(828, y + 4, p, 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:11px;fill:#2b3fa8' });
-    term('Gen_' + p, 843, y, 'red'); line(849, y, 868, y, '#1d1f23', 1.4); lamp('gen-' + p, 878, y + 2, 9, 'green');
-  });
+  // generator station as on the real board: terminal, letter, red pilot, green lamp per phase,
+  // lamps joined into the step-up transformer T, then the generator G with its exciter E and turbine
   const B = '#2b3fa8';
+  [['R', 742], ['S', 768], ['T', 794]].forEach(([p, y]) => {
+    term('Gen_' + p, 827, y, 'red');
+    txt(843, y + 4.5, p, 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:12px;fill:#2b3fa8' });
+    el('circle', { cx: 858, cy: y, r: 4.6, fill: '#3a0b0b', stroke: '#1d1f23', 'stroke-width': .8 }, G);
+    el('circle', { cx: 858, cy: y, r: 3.2, fill: '#ff3030', opacity: 0, id: 'genled-' + p, class: 'glowlamp' }, G);
+    lamp('gen-' + p, 881, y, 9.5, 'green');
+    line(893, y, 906, y, B, 1.6);
+  });
+  line(906, 742, 906, 794, B, 1.6);
+  path('M906 768 L930 768 L930 797', B, 1.6);
+  el('circle', { cx: 930, cy: 808, r: 11.5, fill: '#fff', stroke: B, 'stroke-width': 1.8 }, G);
+  el('circle', { cx: 930, cy: 819, r: 11.5, fill: 'none', stroke: B, 'stroke-width': 1.8 }, G);
+  txt(930, 818, 'T', 'b-lbl halo', { 'text-anchor': 'middle', style: 'font-size:11px;fill:#2b3fa8;stroke-width:2.4px' });
+  txt(946, 808, '', 'b-mono', { id: 'gen-rpm', style: 'display:none' });
+  line(930, 830.5, 930, 845, B, 1.6);
   el('path', { d: 'M836 822 L860 834 L860 893 L836 905 Z', fill: 'none', stroke: B, 'stroke-width': 2 }, G);
   txt(851, 864, 'TURBINE', 'b-tiny', { transform: 'rotate(-90 851 864)', 'text-anchor': 'middle', style: 'font-size:5.5px;fill:#2b3fa8' });
-  line(860, 866, 889, 866, B, 2); line(860, 872, 889, 872, B, 2);
-  el('circle', { cx: 912, cy: 868, r: 23, fill: '#fff', stroke: B, 'stroke-width': 2 }, G);
-  el('circle', { cx: 912, cy: 868, r: 13, fill: 'none', stroke: B, 'stroke-width': 1.5 }, G);
+  line(860, 865, 907, 865, B, 2); line(860, 871, 907, 871, B, 2);
+  path('M946 852 L960 838 L995 838 L995 851 M914 884 L914 896 L995 896 L995 885', B, 1.6);
+  el('circle', { cx: 930, cy: 868, r: 23, fill: '#fff', stroke: B, 'stroke-width': 2 }, G);
+  el('circle', { cx: 930, cy: 868, r: 13, fill: 'none', stroke: B, 'stroke-width': 1.5 }, G);
+  el('rect', { x: 942, y: 849, width: 8, height: 4, fill: '#1d1f23', transform: 'rotate(-45 946 851)' }, G);
+  el('rect', { x: 910, y: 883, width: 8, height: 4, fill: '#1d1f23', transform: 'rotate(-45 914 885)' }, G);
   const grot = el('g', { class: 'rotor', id: 'gen-rotor' }, G);
-  el('circle', { cx: 912, cy: 868, r: 18, fill: 'none', stroke: 'transparent' }, grot);
-  el('circle', { cx: 912, cy: 850.5, r: 1.8, fill: '#e8590c' }, grot); el('circle', { cx: 912, cy: 885.5, r: 1.8, fill: '#e8590c' }, grot);
-  txt(912, 874, 'G', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:16px;fill:#2b3fa8' });
-  line(915, 845, 918, 826, B, 1.6);
-  el('circle', { cx: 918, cy: 812, r: 13, fill: '#fff', stroke: B, 'stroke-width': 1.8 }, G); txt(918, 817, 'T', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:13px;fill:#2b3fa8' });
-  txt(935, 808, '', 'b-mono', { id: 'gen-rpm', style: 'font-size:8px;fill:#2b3fa8' });
-  path('M935 860 L960 845 L990 845 L990 854 M935 876 L962 876 L976 868', B, 1.6);
-  el('circle', { cx: 990, cy: 868, r: 14, fill: '#fff', stroke: B, 'stroke-width': 1.8 }, G); txt(990, 874, 'E', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:14px;fill:#2b3fa8' });
+  el('circle', { cx: 930, cy: 868, r: 18, fill: 'none', stroke: 'transparent' }, grot);
+  el('circle', { cx: 930, cy: 850.5, r: 1.8, fill: '#e8590c' }, grot); el('circle', { cx: 930, cy: 885.5, r: 1.8, fill: '#e8590c' }, grot);
+  txt(930, 874, 'G', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:16px;fill:#2b3fa8' });
+  el('circle', { cx: 995, cy: 868, r: 15, fill: '#fff', stroke: B, 'stroke-width': 1.8 }, G);
+  el('rect', { x: 990, y: 851, width: 10, height: 4, fill: '#1d1f23' }, G);
+  el('rect', { x: 990, y: 881, width: 10, height: 4, fill: '#1d1f23' }, G);
+  txt(995, 874, 'E', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:14px;fill:#2b3fa8' });
 
   /* --- motor (works: 3-phase induction motor model) --- */
   [['R', 816], ['S', 848], ['T', 884]].forEach(([p, y]) => {
@@ -901,41 +1073,65 @@ function buildBoard() {
   TERMS['Mo_n'] = { id: 'Mo_n', x: 1138, y: 850, hidden: true };
 
   /* --- synchronization panel --- */
-  el('rect', { x: 432, y: 678, width: 378, height: 218, fill: 'none', stroke: '#1d1f23', 'stroke-dasharray': '3 3' }, G);
-  txt(624, 698, 'Synchronization Panel', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:13px;fill:#2b3fa8' });
+  // laid out like the board: N bus on top, R S T through a 3-pole switch; grid side (left) and generator
+  // side (right) each have a Hz display and V displays sitting between the lines, wired green to the
+  // phase and to N; the red lamp sits over the switch; two quarter-scale voltmeters wired in red
+  el('rect', { x: 432, y: 678, width: 378, height: 218, fill: 'none', stroke: '#1d1f23', 'stroke-width': 1.3, 'stroke-dasharray': '4 3' }, G);
+  txt(621, 698, 'Synchronization Panel', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:13px;fill:#4a3a9b' });
+  const K = '#1d1f23', GR = '#1e9e4a', RD = '#d0202f';
+  const dot = (x, y, c) => el('circle', { cx: x, cy: y, r: 1.9, fill: c }, G);
   txt(444, 719, 'N', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:12px' }); txt(806, 719, 'N', 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:12px' });
-  line(456, 715, 792, 715, '#1d1f23', 1.8);
+  line(456, 715, 792, 715, K, 1.8);
   term('SyN1', 456, 715, 'black'); term('SyN2', 792, 715, 'black');
-  [['R', 745], ['S', 768], ['T', 792]].forEach(([p, y]) => {
+  const ROWS_SY = [['R', 745], ['S', 768], ['T', 792]];
+  ROWS_SY.forEach(([p, y]) => { term('SyL_' + p, 456, y, 'red'); term('SyG_' + p, 792, y, 'red'); });
+  const MID_Y = [756.5, 780, 803.5];      // V displays sit just below their own line
+  ROWS_SY.forEach(([p, y], i) => {
     txt(444, y + 4, p, 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:12px' });
     txt(806, y + 4, p, 'b-lbl', { 'text-anchor': 'middle', style: 'font-size:12px' });
-    line(456, y, 615, y, '#1d1f23', 1.8); line(640, y, 792, y, '#1d1f23', 1.8);
-    el('circle', { cx: 615, cy: y, r: 1.8, fill: '#1d1f23' }, G); el('circle', { cx: 640, cy: y, r: 1.8, fill: '#1d1f23' }, G);
-    el('line', { x1: 615, y1: y, x2: 640, y2: y, stroke: '#1d1f23', 'stroke-width': 1.8, class: 'blade', style: `transform-origin:615px ${y}px;transform:rotate(-24deg)` }, G);
-    term('SyL_' + p, 456, y, 'red'); term('SyG_' + p, 792, y, 'red');
+    line(456, y, 613, y, K, 1.8); line(631, y, 792, y, K, 1.8);
+    dot(613, y, K); dot(631, y, K);
+    el('line', { x1: 613, y1: y, x2: 631, y2: y, stroke: K, 'stroke-width': 1.8, class: 'blade', style: `transform-origin:613px ${y}px;transform:rotate(-24deg)` }, G);
+    // green: phase → display → N bus (grid side left, generator side right)
+    const m = MID_Y[i];
+    dot(475, y, GR); path(`M475 ${y} L475 ${m} L478 ${m}`, GR, 1.2); path(`M498.5 ${m} L511 ${m}`, GR, 1.2); dot(511, m, GR);
+    dot(767, y, GR); path(`M767 ${y} L767 ${m} L762.5 ${m}`, GR, 1.2); path(`M742.5 ${m} L730 ${m}`, GR, 1.2); dot(730, m, GR);
   });
-  line(504, 715, 504, 792, '#23905a', 1.3); line(732, 715, 732, 792, '#23905a', 1.3);
-  // digital V / Hz indicators on both sides (grid left, generator right); the middle one is a real lamp
-  indicator('syLHz', 490, 728, 9, 'Hz'); indicator('syGHz', 745, 728, 9, 'Hz'); lamp('sy-mid', 612, 728, 8.5, 'red');
-  ['R', 'S', 'T'].forEach((p, i) => { indicator('syL' + p, 490, 745 + i * 23.5 + 9, 9, 'V'); indicator('syG' + p, 745, 745 + i * 23.5 + 9, 9, 'V'); });
-  path('M628 752 L628 812 L727 812 L727 822', '#1d1f23', 1, { 'stroke-dasharray': '3 2' });
-  path('M520 745 L520 828', '#d0202f', 1.3); path('M662 745 L662 812 L600 812 L600 828', '#d0202f', 1.3);
-  path('M504 792 L504 828', '#23905a', 1.3); path('M560 715 L560 820 L585 820 L585 828', '#23905a', 1.3);
-  analog('SyV1', 476, 828, 54, 52, 0, 500, 'V', false);
-  analog('SyV2', 573, 828, 54, 52, 0, 500, 'V', false);
-  const ss = el('g', { class: 'clickable', id: 'sync-sw', tabindex: 0, role: 'button', 'aria-label': 'مفتاح الربط في لوحة التزامن' }, G);
-  el('rect', { x: 708, y: 822, width: 38, height: 40, rx: 3, fill: '#9aa0a8', stroke: '#6b7178', class: 'focus-ring' }, ss);
-  el('circle', { cx: 727, cy: 842, r: 12, fill: '#1d1f23' }, ss);
-  el('rect', { x: 724.5, y: 830, width: 5, height: 24, rx: 2, fill: '#33373e', id: 'sync-knob', class: 'knob-ptr', style: 'transform-origin:727px 842px;transform:rotate(-45deg)' }, ss);
-  el('rect', { x: 726, y: 831, width: 2, height: 8, fill: '#fff', id: 'sync-knob-mark' }, ss);
-  txt(727, 874, 'OFF / ON', 'b-tiny', { 'text-anchor': 'middle' });
+  line(511, 715, 511, 803.5, GR, 1.2); dot(511, 715, GR);
+  line(730, 715, 730, 803.5, GR, 1.2); dot(730, 715, GR);
+  indicator('syLHz', 488, 730, 9, 'Hz'); indicator('syGHz', 752, 730, 9, 'Hz');
+  ['R', 'S', 'T'].forEach((p, i) => { indicator('syL' + p, 488, MID_Y[i], 9, 'V'); indicator('syG' + p, 752, MID_Y[i], 9, 'V'); });
+  lamp('sy-mid', 621, 729, 8.5, 'red');
+  // switch linkage down to the selector
+  path('M622 794 L622 815 L709 838', K, 1, { 'stroke-dasharray': '3 2' });
+  // red leads of the two panel voltmeters
+  dot(467, 792, RD); path('M467 792 L467 852 L476 852', RD, 1.3);
+  path('M530 852 L536 852 L536 810 L645 810 L645 768', RD, 1.3); dot(645, 768, RD);
+  dot(561, 745, RD); path('M561 745 L561 852 L573 852', RD, 1.3);
+  path('M627 852 L663 852 L663 745', RD, 1.3); dot(663, 745, RD);
+  quarterMeter('SyV1', 476, 827, 54, 52, 0, 500, 'V');
+  quarterMeter('SyV2', 573, 827, 54, 52, 0, 500, 'V');
+  // ON/OFF selector (0 / 1), same plate as the load selectors
+  const ss = el('g', { class: 'clickable', id: 'sync-sw', tabindex: 0, role: 'button', 'aria-label': 'مفتاح الربط في لوحة التزامن (0 / 1)' }, G);
+  const sx = 731, sy = 846;
+  el('rect', { x: sx - 22, y: sy - 22, width: 44, height: 44, rx: 4, fill: '#4a4f56', stroke: '#2a2d31', class: 'focus-ring' }, ss);
+  el('rect', { x: sx - 19.5, y: sy - 19.5, width: 39, height: 39, rx: 2.5, fill: '#c9c8c1' }, ss);
+  el('rect', { x: sx - 19.5, y: sy - 19.5, width: 39, height: 39, rx: 2.5, fill: 'url(#plate)' }, ss);
+  el('circle', { cx: sx - 14, cy: sy - 14, r: 3.6, fill: 'none', stroke: '#2a2a2a', 'stroke-width': .6 }, ss);
+  el('text', { x: sx, y: sy - 13, 'text-anchor': 'middle', class: 'b-lbl', style: 'font-size:6px;fill:#2a2a2a' }, ss, '0');
+  el('text', { x: sx + 14, y: sy - 6, 'text-anchor': 'middle', class: 'b-lbl', style: 'font-size:6px;fill:#2a2a2a' }, ss, '1');
+  el('circle', { cx: sx, cy: sy, r: 10, fill: '#1a1b1e' }, ss);
+  const sk = el('g', { id: 'sync-knob', class: 'knob-ptr', style: `transform-origin:${sx}px ${sy}px;transform:rotate(0deg)` }, ss);
+  el('path', { d: `M${sx - 4} ${sy - 12} Q${sx} ${sy - 16} ${sx + 4} ${sy - 12} L${sx + 5.5} ${sy + 11} Q${sx} ${sy + 17} ${sx - 5.5} ${sy + 11} Z`, fill: '#1c1d20', stroke: '#000', 'stroke-width': .6 }, sk);
+  el('path', { d: `M${sx - 2.4} ${sy - 12} L${sx - 0.9} ${sy - 12.6} L${sx - 1.1} ${sy - 7.5} L${sx - 2.2} ${sy - 8} Z`, fill: '#fff' }, sk);
+  txt(sx, sy + 31, 'OFF / ON', 'b-tiny', { 'text-anchor': 'middle' });
   ss.addEventListener('click', toggleSync);
   ss.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSync(); } });
 
   /* --- loads --- */
   txt(1105, 258, 'Resistive Load', 'b-head', { 'text-anchor': 'middle' });
   txt(1098, 447, 'Inductive Load', 'b-head', { 'text-anchor': 'middle' });
-  txt(1100, 634, 'Capacitive Load', 'b-head', { 'text-anchor': 'middle' });
+  txt(1100, 627, 'Capacitive Load', 'b-head', { 'text-anchor': 'middle' });
   LOADS.forEach(loadRow);
 
   /* --- terminals on top --- */
@@ -1001,12 +1197,12 @@ function loadRow(L) {
 }
 
 /* ---------- circuit model ---------- */
-const LINKS = [['SyN1', 'SyN2']];
-['R', 'S', 'T'].forEach(p => LINKS.push(['TLa_' + p, 'TLs_' + p], ['TLb_' + p, 'TLr_' + p]));
+const LINKS = [['SyN1', 'SyN2'], ['ACR', 'R'], ['ACS', 'S'], ['ACT', 'T'], ['ACN', 'N']];
+['R', 'S', 'T'].forEach(p => LINKS.push(['TLa_' + p, 'TLs_' + p], ['TLb_' + p, 'TLr_' + p], ['TLtL_' + p, 'TLs_' + p], ['TLtR_' + p, 'TLr_' + p]));
 const VMETERS = [['V1', 'V1p', 'V1n'], ['V2', 'V2p', 'V2n'], ['V6', 'V6p', 'V6n'],
-  ['F1', 'F1p', 'F1n'], ['SyV1', 'SyL_R', 'SyN1'], ['SyV2', 'SyG_R', 'SyN1']];
-const AMETERS = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'];
-const WMETERS = ['W1', 'W2', 'K1'];
+  ['SyV1', 'SyL_T', 'SyG_S'], ['SyV2', 'SyL_R', 'SyG_R']];
+const AMETERS = ['A1', 'A2', 'A3', 'A6', 'A7', 'A8', 'A9', 'SOL'];
+const WMETERS = ['W1', 'W2', 'K1', 'PF1', 'PF2'];
 const ZM = cx(60, 45);                       // motor phase impedance
 const PASSIVE = [];
 ['R', 'S', 'T'].forEach(p => {
@@ -1020,7 +1216,7 @@ const PASSIVE = [];
 });
 PASSIVE.push(['SyL_R', 'SyG_R', cx(GLAMP)]);
 [0, 1, 2].forEach(k => { PASSIVE.push(['TLbl' + k, 'TLgL', cx(0, OMEGA * 1e-6)]); PASSIVE.push(['TLbr' + k, 'TLgR', cx(0, OMEGA * 1e-6)]); });
-PASSIVE.push(['TLgL', 'TLgR', inv(cx(1, OMEGA * 0.005))]);
+PASSIVE.push(['TLeL', 'TLeR', inv(cx(1, OMEGA * 0.005))]);
 
 function solveLinear(A, b) {
   const n = b.length;
@@ -1086,6 +1282,8 @@ function solve(on) {
   }
   VMETERS.forEach(([, a, b]) => stamp(a, b, cx(GV)));
   AMETERS.forEach(m => stamp(m + 'p', m + 'n', cx(GA)));
+  // a PF meter with its N terminal left open (delta circuits) takes its voltage reference from the supply's star point
+  const open = m => !state.wires.some(w => w.a === m + 'n' || w.b === m + 'n');
   WMETERS.forEach(m => { stamp(m + 'i', m + 'o', cx(GA)); stamp(m + 'i', m + 'n', cx(GV)); });
   PASSIVE.forEach(([a, b, y]) => stamp(a, b, y));
   if (state.syncClosed) ['R', 'S', 'T'].forEach(p => stamp('SyL_' + p, 'SyG_' + p, cx(GA)));
@@ -1104,12 +1302,11 @@ function solve(on) {
   VMETERS.forEach(([id, a, b]) => r.m[id] = cabs(vd(a, b)));
   AMETERS.forEach(m => { r.ph[m] = cmul(vd(m + 'p', m + 'n'), cx(GA)); r.m[m] = cabs(r.ph[m]); });
   WMETERS.forEach(m => {
-    const Iw = cmul(vd(m + 'i', m + 'o'), cx(GA)), Vw = vd(m + 'i', m + 'n'), S = cmul(Vw, conj(Iw));
+    const Iw = cmul(vd(m + 'i', m + 'o'), cx(GA)), Vw = m.startsWith('PF') && (open(m) || cabs(vd(m + 'n', 'N')) > 100) ? vd(m + 'i', 'N') : vd(m + 'i', m + 'n'), S = cmul(Vw, conj(Iw));
     const Vm = cabs(Vw), Im = cabs(Iw);
     r.wm[m] = { P: S.re, Q: S.im, V: Vm, I: Im, pf: (Im > 0.005 && Vm > 1) ? S.re / (Vm * Im) : null };
   });
   r.w = r.wm.W1;
-  r.f = r.m.F1 > 20 ? 50 : 45;
   LOADS.forEach(L => {
     if (!ly[L.id]) { r.load[L.id] = { I: 0, P: 0, V: cabs(vd(L.id + 'a', L.id + 'b')) }; return; }
     const Vab = vd(L.id + 'a', L.id + 'b'), I = cmul(Vab, ly[L.id]);
@@ -1155,6 +1352,7 @@ function solve(on) {
   }
   r.vd = (a, b) => cabs(vd(a, b));
   r.supply = on ? cabs(vd('R', 'S')) : 0;
+  r.lineV = on ? [cabs(vd('R', 'S')), cabs(vd('S', 'T')), cabs(vd('T', 'R'))] : [0, 0, 0];
   r.phV = { R: cabs(vd('R', 'N')), S: cabs(vd('S', 'N')), T: cabs(vd('T', 'N')) };
   ['R', 'S', 'T'].forEach(p => r.src[p] = on ? cabs(csub(EMF[p], v(p))) / RINT : 0);
   r.src.N = on ? cabs(v('N')) / RINT : 0;
@@ -1172,7 +1370,7 @@ function diagnose(r) {
       return `الأميتر ${a} مربوط على التوازي مع المصدر. مقاومة الأميتر صغيرة جداً، فإذا ربطته بين نقطتين بينهما جهد يصير قصراً. اربط الأميتر دائماً على التوالي مع الحمل.`;
   for (const m of WMETERS)
     if (r.wm[m].I > BREAKER)
-      return `الملف التياري لـ ${m === 'K1' ? 'عداد الطاقة K.W.H' : 'الواطميتر ' + m} (طرف IN إلى OUT) مربوط على التوازي مع المصدر. الملف التياري يُربط على التوالي مع الحمل، وطرف N هو الذي يُربط على التوازي.`;
+      return `الملف التياري لـ ${m === 'K1' ? 'عداد الطاقة K.W.H' : (m.startsWith('PF') ? 'مقياس معامل القدرة ' : 'الواطميتر ') + m} (طرف IN إلى OUT) مربوط على التوازي مع المصدر. الملف التياري يُربط على التوالي مع الحمل، وطرف N هو الذي يُربط على التوازي.`;
   if (r.swI > BREAKER)
     return 'أغلقت مفتاح الربط في لوحة التزامن والجهدان على الجانبين غير متطابقين (المصباح الأوسط كان مضيئاً). لا تُغلق المفتاح إلا عندما تنطفئ المصابيح.';
   return `مرّ في المصدر تيار أكبر من ${BREAKER} A. راجع الربط وابحث عن مسار بدون حمل بين طورين أو بين طور والمحايد.`;
@@ -1184,17 +1382,15 @@ const EXPS = {
   free: { title: 'الوضع الحر', goal: 'اربط أي دائرة تريدها وجرّب: خط النقل، لوحة التزامن، عداد الطاقة، المحرك. القاطع يحميك من القصر، والمقاييس تعطي قراءات محسوبة من الدائرة نفسها.', steps: [] },
   e4: {
     title: 'تجربة 4: تحميل محولات التوزيع بأحمال مقاومية نجمية Y (متزن وغير متزن)',
-    goal: 'دراسة تأثير الحمل المقاومي بالاتصال النجمي على محولات التوزيع، وحساب الفرق بين حالتي الاتزان وعدم الاتزان وتأثيرهما على تيارات الحمل. الأميترات: A1 = Ir، A2 = Is، A3 = It (الشاشات الحمراء الثلاث تحت خط النقل من اليسار)، A4 = In (الأميتر التماثلي بجانب W1)، والواطميتر W1 يعمل كمقياس p.f.',
+    goal: 'دراسة تأثير الحمل المقاومي بالاتصال النجمي على محولات التوزيع، وحساب الفرق بين حالتي الاتزان وعدم الاتزان وتأثيرهما على تيارات الحمل. الأميترات: A1 = Ir، A2 = Is، A3 = It (الشاشات الحمراء الثلاث تحت خط النقل من اليسار)، A6 = In (الشاشة الحمراء الرابعة تحت خط النقل)، ومقياس معامل القدرة PF1 (المقياس التماثلي بجانب W1) على خط T.',
     steps: [
       { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 / 220 V).', ok: s => s.on },
-      { t: 'صل الدائرة كما في الشكل: R ← A1 ← R1، و S ← A2 ← R2، و T ← A3 ← W1 (IN ثم OUT) ← R3. اربط الأطراف اليمنى للمقاومات الثلاث معاً (نقطة النجمة) ثم إلى N عبر A4، واربط N الواطميتر بـ N. ارفع مفاتيح المقاومات عن 0.',
-        ok: s => e4Circuit(s) && Math.abs(s.w.I - s.m.A3) < 0.02 && s.w.V > 200 },
-      { t: 'اربط الفولتميتر V2 بين طورين لقياس VL. أما Vph فتقرأه مباشرة من شاشات R و S و T أعلى اللوحة.',
-        ok: s => e4Circuit(s) && [['R', 'S'], ['S', 'T'], ['T', 'R']].some(([a, b]) => s.pair('V2p', 'V2n', a, b)) },
+      { t: 'صل الدائرة كما في الشكل: R ← A1 ← R1، و S ← A2 ← R2، و T ← A3 ← PF1 (IN ثم OUT) ← R3. اربط الأطراف اليمنى للمقاومات الثلاث معاً (نقطة النجمة) ثم إلى N عبر A6، واربط N لمقياس PF1 بـ N. ارفع مفاتيح المقاومات عن 0.',
+        ok: s => e4Circuit(s) && Math.abs(s.pf.I - s.m.A3) < 0.02 && s.pf.V > 200 },
       { t: 'اجعل مفاتيح R1 و R2 و R3 على نفس الرقم للحصول على تيار متساوٍ أقل من 5A في الأطوار الثلاثة، ولاحظ أن In ≈ 0. اضغط «سجّل القراءات» لحالة الاتزان.',
-        ok: s => e4Circuit(s) && equalSteps(s) && s.m.A4 < 0.03 && logOf('e4').some(r => (r.A4 || 0) < 0.03 && r.A1 > 0.1) },
+        ok: s => e4Circuit(s) && equalSteps(s) && s.m.A6 < 0.03 && logOf('e4').some(r => (r.A6 || 0) < 0.03 && r.A1 > 0.1) },
       { t: 'عند نفس التيار غيّر قيمة المقاومة لطور واحد فقط، ثم اضغط «سجّل القراءات» لحالة عدم الاتزان.',
-        ok: s => e4Circuit(s) && !equalSteps(s) && s.m.A4 > 0.1 && logOf('e4').some(r => (r.A4 || 0) > 0.1) }
+        ok: s => e4Circuit(s) && !equalSteps(s) && s.m.A6 > 0.1 && logOf('e4').some(r => (r.A6 || 0) > 0.1) }
     ],
     done: 'في حالة الاتزان التيارات الثلاثة متساوية ومزاحة 120°، فمجموعها الاتجاهي صفر ولا يمر تيار في خط التعادل (In = 0). في حالة عدم الاتزان يحمل خط التعادل المجموع الاتجاهي Ir + Is + It (شاهد الرسم الاتجاهي). القدرة لكل طور: P = Vph × Iph × cos Ø، وبما أن الحمل مقاومي فـ p.f = 1 و Ø = cos⁻¹(1) = 0°.',
     discuss: [
@@ -1204,24 +1400,21 @@ const EXPS = {
         a: 'يمر تيار في خط التعادل فتزيد الخسائر والحرارة في المحول وموصل التعادل. يتحمل أحد ملفات المحول تياراً أكبر من غيره فيسخن ويقل عمر عزله، ولا يمكن الاستفادة من كامل سعة المحول. تختلف جهود الأطوار عن بعضها (إزاحة نقطة التعادل، وتصبح خطيرة إذا انقطع خط التعادل)، وتظهر مركبات تتابع سالب تسبب سخونة واهتزازاً في المحركات ثلاثية الطور.' }
     ],
     solution: [
-      { wires: [['R', 'A1p', 'red'], ['A1n', 'R1a', 'red'], ['S', 'A2p', 'yellow'], ['A2n', 'R2a', 'yellow'], ['T', 'A3p', 'blue'], ['A3n', 'W1i', 'blue'], ['W1o', 'R3a', 'blue'],
-        ['R1b', 'R2b', 'black'], ['R2b', 'R3b', 'black'], ['R3b', 'A4p', 'black'], ['A4n', 'N', 'black'], ['W1n', 'N', 'black'],
-        ['V2p', 'R', 'green'], ['V2n', 'S', 'green']], steps: { R1: 4, R2: 4, R3: 4 }, record: true },
+      { wires: [['R', 'A1p', 'red'], ['A1n', 'R1a', 'red'], ['S', 'A2p', 'yellow'], ['A2n', 'R2a', 'yellow'], ['T', 'A3p', 'blue'], ['A3n', 'PF1i', 'blue'], ['PF1o', 'R3a', 'blue'],
+        ['R1b', 'R2b', 'black'], ['R2b', 'R3b', 'black'], ['R3b', 'A6p', 'black'], ['A6n', 'N', 'black'], ['PF1n', 'N', 'black']], steps: { R1: 4, R2: 4, R3: 4 }, record: true },
       { steps: { R3: 7 }, record: true }
     ]
   }
 };
 EXPS.e5 = {
   title: 'تجربة 5: تحميل محولات التوزيع بأحمال مقاومية مثلثية Δ (متزن وغير متزن)',
-  goal: 'دراسة تأثير الحمل المقاومي بالاتصال المثلثي على محولات التوزيع. أميترات الخط: A1 = Ir، A2 = Is، A3 = It (الشاشات الحمراء الثلاث اليسرى تحت خط النقل). أميترات الطور: A6 = Irs، A7 = Ist، A8 = Irt (الشاشات الثلاث اليمنى). الواطميتر W1 يعمل كمقياس p.f على خط R.',
+  goal: 'دراسة تأثير الحمل المقاومي بالاتصال المثلثي على محولات التوزيع. أميترات الخط: A1 = Ir، A2 = Is، A3 = It (الشاشات الحمراء الثلاث اليسرى تحت خط النقل). أميترات الطور: A6 = Irt، A7 = Irs، A8 = Ist (الشاشات الثلاث اليمنى). مقياس معامل القدرة PF1 (المقياس التماثلي بجانب W1) على خط R.',
   steps: [
     { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 / 220 V).', ok: s => s.on },
-    { t: 'صل الدائرة كما في الشكل: R ← A1، و S ← A2، و T ← A3 (أميترات الخط). اربط المقاومات بشكل مثلث، كل مقاومة بين خطين وبالتوالي مع أميتر طورها: R1 بين R و S عبر A6، و R2 بين S و T عبر A7، و R3 بين T و R عبر A8. ارفع السلكترات الثلاثة عن 0.',
+    { t: 'صل الدائرة كما في الشكل: R ← A1، و S ← A2، و T ← A3 (أميترات الخط). اربط المقاومات بشكل مثلث، كل مقاومة بين خطين وبالتوالي مع أميتر طورها: R1 بين R و S عبر A7 (Irs)، و R2 بين S و T عبر A8 (Ist)، و R3 بين T و R عبر A6 (Irt). ارفع السلكترات الثلاثة عن 0.',
       ok: s => e5Circuit(s) },
-    { t: 'أدخل مقياس p.f (الواطميتر W1) على خط R بعد A1: من A1 إلى IN، ومن OUT إلى المثلث، واربط N الواطميتر بـ N المصدر.',
-      ok: s => e5Circuit(s) && Math.abs(s.w.I - s.m.A1) < 0.02 && s.w.V > 200 },
-    { t: 'اربط الفولتميتر V2 بين خطين لقياس VL. في الاتصال المثلثي جهد طور الحمل Vph = VL.',
-      ok: s => e5Circuit(s) && [['R', 'S'], ['S', 'T'], ['T', 'R']].some(([a, b]) => s.pair('V2p', 'V2n', a, b)) },
+    { t: 'أدخل مقياس معامل القدرة PF1 (المقياس التماثلي بجانب W1) على خط R بعد A1: من A1 إلى IN، ومن OUT إلى المثلث. لا يوجد خط بارد (N) في الاتصال المثلثي، فيُربط طرف N للمقياس على خط S بعد A2 كما في الشكل.',
+      ok: s => e5Circuit(s) && Math.abs(s.pf.I - s.m.A1) < 0.02 && s.pf.V > 200 },
     { t: 'اجعل السلكترات الثلاثة على نفس الرقم بحيث تيار كل خط أقل من 5A، ولاحظ أن Ir = Is = It ≈ √3 × Irs. اضغط «سجّل القراءات» لحالة الاتزان.',
       ok: s => e5Circuit(s) && equalSteps(s) && Math.max(s.m.A1, s.m.A2, s.m.A3) < 5 && logOf('e5').some(r => deltaBal(r) && (r.A6 || 0) > 0.1) },
     { t: 'عند نفس التيار غيّر قيمة المقاومة لطور واحد فقط، ثم اضغط «سجّل القراءات» لحالة عدم الاتزان.',
@@ -1235,29 +1428,26 @@ EXPS.e5 = {
       a: 'الأسباب: التوزيع غير المتساوي للأحمال أحادية الطور (المنازل، المكيفات، الإنارة) على الأطوار، وتشغيل أحمال كبيرة أحادية الطور مثل ماكينات اللحام، وانقطاع أحد الموصلات أو احتراق مصهر، وعدم تساوي ممانعات الخطوط أو ملفات المحولات. التأثير: عدم تساوي جهود الأطوار، وزيادة الخسائر والحرارة في المحولات والكابلات، وظهور تيارات تتابع سالب تسخّن المحركات وتقلل عزمها، وعدم الاستفادة من كامل سعة المحول، واحتمال عمل أجهزة الحماية بشكل خاطئ.' }
   ],
   solution: [
-    { wires: [['R', 'A1p', 'red'], ['A1n', 'W1i', 'red'], ['W1n', 'N', 'black'], ['S', 'A2p', 'yellow'], ['T', 'A3p', 'blue'],
-      ['W1o', 'A6p', 'red'], ['A6n', 'R1a', 'red'], ['R1b', 'A2n', 'yellow'],
-      ['A2n', 'A7p', 'yellow'], ['A7n', 'R2a', 'yellow'], ['R2b', 'A3n', 'blue'],
-      ['A3n', 'A8p', 'blue'], ['A8n', 'R3a', 'blue'], ['R3b', 'W1o', 'red'],
-      ['V2p', 'R', 'green'], ['V2n', 'S', 'green']], steps: { R1: 4, R2: 4, R3: 4 }, record: true },
+    { wires: [['R', 'A1p', 'red'], ['A1n', 'PF1i', 'red'], ['PF1o', 'R1a', 'red'], ['PF1n', 'A2n', 'yellow'],
+      ['S', 'A2p', 'yellow'], ['A2n', 'R2a', 'yellow'], ['T', 'A3p', 'blue'], ['A3n', 'R3a', 'blue'],
+      ['R1b', 'A7p', 'yellow'], ['A7n', 'R2a', 'yellow'], ['R2b', 'A8p', 'blue'], ['A8n', 'R3a', 'blue'],
+      ['R3b', 'A6p', 'red'], ['A6n', 'R1a', 'red']], steps: { R1: 4, R2: 4, R3: 4 }, record: true },
     { steps: { R1: 7 }, record: true }
   ]
 };
 EXPS.e6 = {
   title: 'تجربة 6: تحميل محولات التوزيع بأحمال حثية نجمية Y (متزن وغير متزن)',
-  goal: 'دراسة تأثير الحمل الحثي على محولات التوزيع في الشبكات الكهربائية. كل طور فيه مقاومة وملف على التوالي. الأميترات: A1 = Ir، A2 = Is، A3 = It (الشاشات الحمراء الثلاث اليسرى تحت خط النقل)، A4 = In (الأميتر التماثلي بجانب W1)، والواطميتر W1 يعمل كمقياس p.f على خط T.',
+  goal: 'دراسة تأثير الحمل الحثي على محولات التوزيع في الشبكات الكهربائية. كل طور فيه مقاومة وملف على التوالي. الأميترات: A1 = Ir، A2 = Is، A3 = It (الشاشات الحمراء الثلاث اليسرى تحت خط النقل)، A6 = In (الشاشة الحمراء الرابعة تحت خط النقل)، ومقياس معامل القدرة PF1 (المقياس التماثلي بجانب W1) على خط T.',
   steps: [
     { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 / 220 V).', ok: s => s.on },
-    { t: 'صل الدائرة كما في الشكل: R ← A1 ← R1 ← L1، و S ← A2 ← R2 ← L2، و T ← A3 ← R3 ← L3 (الطرف الأيمن لكل مقاومة مع الطرف الأيسر للملف). اربط الأطراف اليمنى للملفات الثلاثة معاً (نقطة النجمة) ثم إلى N عبر A4. ارفع سلكترات المقاومات والملفات عن 0.',
+    { t: 'صل الدائرة كما في الشكل: R ← A1 ← R1 ← L1، و S ← A2 ← R2 ← L2، و T ← A3 ← R3 ← L3 (الطرف الأيمن لكل مقاومة مع الطرف الأيسر للملف). اربط الأطراف اليمنى للملفات الثلاثة معاً (نقطة النجمة) ثم إلى N عبر A6. ارفع سلكترات المقاومات والملفات عن 0.',
       ok: s => e6Circuit(s) },
-    { t: 'أدخل مقياس p.f (الواطميتر W1) على خط T بعد A3: من A3 إلى IN، ومن OUT إلى R3، واربط N الواطميتر بـ N المصدر. لاحظ أن p.f أقل من 1 (LAG).',
-      ok: s => e6Circuit(s) && Math.abs(s.w.I - s.m.A3) < 0.02 && s.w.V > 200 && s.w.pf != null && Math.abs(s.w.pf) < 0.97 },
-    { t: 'اربط الفولتميتر V2 بين خطين لقياس VL. أما Vph فتقرأه من شاشات R و S و T أعلى اللوحة.',
-      ok: s => e6Circuit(s) && [['R', 'S'], ['S', 'T'], ['T', 'R']].some(([a, b]) => s.pair('V2p', 'V2n', a, b)) },
+    { t: 'أدخل مقياس معامل القدرة PF1 (المقياس التماثلي بجانب W1) على خط T بعد A3: من A3 إلى IN، ومن OUT إلى R3، واربط N المقياس بـ N المصدر. لاحظ أن p.f أقل من 1 (LAG).',
+      ok: s => e6Circuit(s) && Math.abs(s.pf.I - s.m.A3) < 0.02 && s.pf.V > 200 && s.pf.pf != null && Math.abs(s.pf.pf) < 0.97 },
     { t: 'اجعل سلكترات المقاومات الثلاث على نفس الرقم وسلكترات الملفات الثلاثة على نفس الرقم (تيار أقل من 5A)، ولاحظ أن In ≈ 0. اضغط «سجّل القراءات» لحالة الاتزان.',
-      ok: s => e6Circuit(s) && eqRL(s) && s.m.A4 < 0.03 && logOf('e6').some(r => (r.A4 || 0) < 0.03 && r.A1 > 0.05) },
+      ok: s => e6Circuit(s) && eqRL(s) && s.m.A6 < 0.03 && logOf('e6').some(r => (r.A6 || 0) < 0.03 && r.A1 > 0.05) },
     { t: 'عند نفس التيار غيّر قيمة المقاومة والمحاثة لطور واحد فقط، ثم اضغط «سجّل القراءات» لحالة عدم الاتزان.',
-      ok: s => e6Circuit(s) && !eqRL(s) && s.m.A4 > 0.05 && logOf('e6').some(r => (r.A4 || 0) > 0.05) }
+      ok: s => e6Circuit(s) && !eqRL(s) && s.m.A6 > 0.05 && logOf('e6').some(r => (r.A6 || 0) > 0.05) }
   ],
   done: 'تيار الحمل الحثي يتأخر عن الجهد بزاوية Ø، فمعامل القدرة أقل من 1 (LAG). في حالة الاتزان التيارات الثلاثة متساوية ومزاحة 120° فمجموعها الاتجاهي صفر و In = 0، وعند عدم الاتزان يمر في خط التعادل المجموع الاتجاهي Ir + Is + It (شاهد الرسم الاتجاهي). القدرات لكل طور: الفعالة P = Vph × Iph × cos Ø، وغير الفعالة Q = Vph × Iph × sin Ø، والظاهرة S = Vph × Iph، والكلية بجمع الأطوار الثلاثة، مع S² = P² + Q².',
   discuss: [
@@ -1267,25 +1457,22 @@ EXPS.e6 = {
   solution: [
     { wires: [['R', 'A1p', 'red'], ['A1n', 'R1a', 'red'], ['R1b', 'L1a', 'red'],
       ['S', 'A2p', 'yellow'], ['A2n', 'R2a', 'yellow'], ['R2b', 'L2a', 'yellow'],
-      ['T', 'A3p', 'blue'], ['A3n', 'W1i', 'blue'], ['W1o', 'R3a', 'blue'], ['R3b', 'L3a', 'blue'],
-      ['L1b', 'L2b', 'black'], ['L2b', 'L3b', 'black'], ['L3b', 'A4p', 'black'], ['A4n', 'N', 'black'], ['W1n', 'N', 'black'],
-      ['V2p', 'R', 'green'], ['V2n', 'S', 'green']], steps: { R1: 4, R2: 4, R3: 4, L1: 4, L2: 4, L3: 4 }, record: true },
+      ['T', 'A3p', 'blue'], ['A3n', 'PF1i', 'blue'], ['PF1o', 'R3a', 'blue'], ['R3b', 'L3a', 'blue'],
+      ['L1b', 'L2b', 'black'], ['L2b', 'L3b', 'black'], ['L3b', 'A6p', 'black'], ['A6n', 'N', 'black'], ['PF1n', 'N', 'black']], steps: { R1: 4, R2: 4, R3: 4, L1: 4, L2: 4, L3: 4 }, record: true },
     { steps: { R1: 7, L1: 7 }, record: true }
   ]
 };
 // target phase current for exp. 7 = balanced star current recorded in exp. 6 (default 0.55 A at R=4, L=4)
-const starI = () => { const b = (state.logs.e6 || []).find(r => (r.A4 || 0) < 0.03 && r.A1 > 0.05); return b ? b.A1 : 0.55; };
+const starI = () => { const b = (state.logs.e6 || []).find(r => (r.A6 || 0) < 0.03 && r.A1 > 0.05); return b ? b.A1 : 0.55; };
 EXPS.e7 = {
   title: 'تجربة 7: تحميل محولات التوزيع بأحمال حثية مثلثية Δ (متزن وغير متزن)',
-  goal: 'دراسة تأثير الحمل الحثي بالاتصال المثلثي على محولات التوزيع الكهربائية. كل ضلع في المثلث فيه مقاومة وملف على التوالي. أميترات الخط: A1 = Ir، A2 = Is، A3 = It. أميترات الطور: A6 = Irs، A7 = Ist، A8 = Irt (الشاشات الحمراء تحت خط النقل). الواطميتر W1 يعمل كمقياس p.f على خط R.',
+  goal: 'دراسة تأثير الحمل الحثي بالاتصال المثلثي على محولات التوزيع الكهربائية. كل ضلع في المثلث فيه مقاومة وملف على التوالي. أميترات الخط: A1 = Ir، A2 = Is، A3 = It. أميترات الطور: A6 = Irt، A7 = Irs، A8 = Ist (الشاشات الحمراء تحت خط النقل). مقياس معامل القدرة PF1 (المقياس التماثلي بجانب W1) على خط R.',
   steps: [
     { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 / 220 V).', ok: s => s.on },
-    { t: 'صل الدائرة كما في الشكل: R ← A1، و S ← A2، و T ← A3. اربط كل ضلع من المثلث بين خطين: (A6 ← R1 ← L1) بين R و S، و (A7 ← R2 ← L2) بين S و T، و (A8 ← R3 ← L3) بين T و R. ارفع سلكترات المقاومات والملفات عن 0.',
+    { t: 'صل الدائرة كما في الشكل: R ← A1، و S ← A2، و T ← A3. اربط كل ضلع من المثلث بين خطين: (R1 ← L1 ← A7 = Irs) بين R و S، و (R2 ← L2 ← A8 = Ist) بين S و T، و (R3 ← L3 ← A6 = Irt) بين T و R. ارفع سلكترات المقاومات والملفات عن 0.',
       ok: s => e7Circuit(s) },
-    { t: 'أدخل مقياس p.f (الواطميتر W1) على خط R بعد A1: من A1 إلى IN، ومن OUT إلى المثلث، واربط N الواطميتر بـ N المصدر.',
-      ok: s => e7Circuit(s) && Math.abs(s.w.I - s.m.A1) < 0.02 && s.w.V > 200 && s.w.pf != null && Math.abs(s.w.pf) < 0.97 },
-    { t: 'اربط الفولتميتر V2 بين خطين لقياس VL. في الاتصال المثلثي جهد طور الحمل Vph = VL.',
-      ok: s => e7Circuit(s) && [['R', 'S'], ['S', 'T'], ['T', 'R']].some(([a, b]) => s.pair('V2p', 'V2n', a, b)) },
+    { t: 'أدخل مقياس معامل القدرة PF1 (المقياس التماثلي بجانب W1) على خط R بعد A1: من A1 إلى IN، ومن OUT إلى المثلث. لا يوجد خط بارد (N) في الاتصال المثلثي، فيُربط طرف N للمقياس على خط S بعد A2 كما في الشكل.',
+      ok: s => e7Circuit(s) && Math.abs(s.pf.I - s.m.A1) < 0.02 && s.pf.V > 200 && s.pf.pf != null && Math.abs(s.pf.pf) < 0.97 },
     { t: 'اجعل الأطوار الثلاثة متساوية بحيث يكون تيار الطور (A6 و A7 و A8) مساوياً لتيار الطور في تجربة 6 بالنجمة (0.55 A إذا استخدمت R = 4 و L = 4 هناك). جرّب سلكترات المقاومات على 2 والملفات على 3. اضغط «سجّل القراءات» لحالة الاتزان.',
       ok: s => e7Circuit(s) && eqRL(s) && Math.abs(s.m.A6 - starI()) < 0.1 * starI() && logOf('e7').some(r => deltaBal(r) && Math.abs((r.A6 || 0) - starI()) < 0.1 * starI()) },
     { t: 'عند نفس التيار غيّر قيمة المقاومة والمحاثة لطور واحد فقط، ثم اضغط «سجّل القراءات» لحالة عدم الاتزان.',
@@ -1299,11 +1486,11 @@ EXPS.e7 = {
       a: 'في النجمي: جهد طور الحمل = VL / √3 = 220 V، وتيار الخط = تيار الطور، ويوجد خط تعادل يحمل تيار عدم الاتزان. في المثلثي: جهد طور الحمل = VL = 380 V، وتيار الخط = √3 × تيار الطور في حالة الاتزان، ولا يوجد خط تعادل فيظهر عدم الاتزان في تيارات الخطوط. لنفس تيار الطور تكون قدرة الحمل المثلثي أكبر بـ √3 مرة، ولنفس الممانعة تكون أكبر بـ 3 مرات. معامل القدرة يعتمد على نسبة المقاومة إلى الممانعة الحثية للحمل فقط وليس على طريقة الربط.' }
   ],
   solution: [
-    { wires: [['R', 'A1p', 'red'], ['A1n', 'W1i', 'red'], ['W1n', 'N', 'black'], ['S', 'A2p', 'yellow'], ['T', 'A3p', 'blue'],
-      ['W1o', 'A6p', 'red'], ['A6n', 'R1a', 'red'], ['R1b', 'L1a', 'red'], ['L1b', 'A2n', 'yellow'],
-      ['A2n', 'A7p', 'yellow'], ['A7n', 'R2a', 'yellow'], ['R2b', 'L2a', 'yellow'], ['L2b', 'A3n', 'blue'],
-      ['A3n', 'A8p', 'blue'], ['A8n', 'R3a', 'blue'], ['R3b', 'L3a', 'blue'], ['L3b', 'W1o', 'red'],
-      ['V2p', 'R', 'green'], ['V2n', 'S', 'green']], steps: { R1: 2, R2: 2, R3: 2, L1: 3, L2: 3, L3: 3 }, record: true },
+    { wires: [['R', 'A1p', 'red'], ['A1n', 'PF1i', 'red'], ['PF1o', 'R1a', 'red'], ['PF1n', 'A2n', 'yellow'],
+      ['S', 'A2p', 'yellow'], ['A2n', 'R2a', 'yellow'], ['T', 'A3p', 'blue'], ['A3n', 'R3a', 'blue'],
+      ['R1b', 'L1a', 'yellow'], ['L1b', 'A7p', 'yellow'], ['A7n', 'R2a', 'yellow'],
+      ['R2b', 'L2a', 'blue'], ['L2b', 'A8p', 'blue'], ['A8n', 'R3a', 'blue'],
+      ['R3b', 'L3a', 'red'], ['L3b', 'A6p', 'red'], ['A6n', 'R1a', 'red']], steps: { R1: 2, R2: 2, R3: 2, L1: 3, L2: 3, L3: 3 }, record: true },
     { steps: { R1: 4, L1: 4 }, record: true }
   ]
 };
@@ -1311,23 +1498,21 @@ function e7Circuit(s) {
   const feeds = (am, ph) => s.same(am + 'p', ph) || s.same(am + 'n', ph);
   const leg = (am, r, l) => s.L[r].I > 0.05 && Math.abs(s.L[r].I - s.m[am]) < 0.02 && Math.abs(s.L[l].I - s.L[r].I) < 0.02 && s.same(r + 'b', l + 'a') && s.vd(r + 'a', l + 'b') > 360;
   return s.on && feeds('A1', 'R') && feeds('A2', 'S') && feeds('A3', 'T') &&
-    leg('A6', 'R1', 'L1') && leg('A7', 'R2', 'L2') && leg('A8', 'R3', 'L3') && s.m.A1 > 0.05 && s.m.A2 > 0.05 && s.m.A3 > 0.05;
+    leg('A7', 'R1', 'L1') && leg('A8', 'R2', 'L2') && leg('A6', 'R3', 'L3') && s.m.A1 > 0.05 && s.m.A2 > 0.05 && s.m.A3 > 0.05;
 }
 EXPS.e8 = {
   title: 'تجربة 8: تحميل محولات التوزيع بأحمال سعوية نجمية Y (متزن وغير متزن)',
-  goal: 'دراسة تأثير الحمل السعوي على الشبكات الكهربائية ومدى الاستفادة منه لتحسين أداء المنظومة الكهربائية. كل طور فيه مقاومة ومتسعة على التوالي. الأميترات: A1 = Ir، A2 = Is، A3 = It (الشاشات الحمراء الثلاث اليسرى تحت خط النقل)، A4 = In (الأميتر التماثلي بجانب W1)، والواطميتر W1 يعمل كمقياس p.f على خط T.',
+  goal: 'دراسة تأثير الحمل السعوي على الشبكات الكهربائية ومدى الاستفادة منه لتحسين أداء المنظومة الكهربائية. كل طور فيه مقاومة ومتسعة على التوالي. الأميترات: A1 = Ir، A2 = Is، A3 = It (الشاشات الحمراء الثلاث اليسرى تحت خط النقل)، A6 = In (الشاشة الحمراء الرابعة تحت خط النقل)، ومقياس معامل القدرة PF1 (المقياس التماثلي بجانب W1) على خط T.',
   steps: [
     { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 / 220 V).', ok: s => s.on },
-    { t: 'صل الدائرة كما في الشكل: R ← A1 ← R1 ← C1، و S ← A2 ← R2 ← C2، و T ← A3 ← R3 ← C3 (الطرف الأيمن لكل مقاومة مع الطرف الأيسر للمتسعة). اربط الأطراف اليمنى للمتسعات الثلاث معاً (نقطة النجمة) ثم إلى N عبر A4. ارفع سلكترات المقاومات والمتسعات عن 0.',
+    { t: 'صل الدائرة كما في الشكل: R ← A1 ← R1 ← C1، و S ← A2 ← R2 ← C2، و T ← A3 ← R3 ← C3 (الطرف الأيمن لكل مقاومة مع الطرف الأيسر للمتسعة). اربط الأطراف اليمنى للمتسعات الثلاث معاً (نقطة النجمة) ثم إلى N عبر A6. ارفع سلكترات المقاومات والمتسعات عن 0.',
       ok: s => starRX(s, 'C') },
-    { t: 'أدخل مقياس p.f (الواطميتر W1) على خط T بعد A3: من A3 إلى IN، ومن OUT إلى R3، واربط N الواطميتر بـ N المصدر. لاحظ أن p.f أقل من 1 ومتقدم (LEAD).',
-      ok: s => starRX(s, 'C') && Math.abs(s.w.I - s.m.A3) < 0.02 && s.w.V > 200 && s.w.pf != null && Math.abs(s.w.pf) < 0.97 && s.w.Q < 0 },
-    { t: 'اربط الفولتميتر V2 بين خطين لقياس VL. أما Vph فتقرأه من شاشات R و S و T أعلى اللوحة.',
-      ok: s => starRX(s, 'C') && [['R', 'S'], ['S', 'T'], ['T', 'R']].some(([a, b]) => s.pair('V2p', 'V2n', a, b)) },
+    { t: 'أدخل مقياس معامل القدرة PF1 (المقياس التماثلي بجانب W1) على خط T بعد A3: من A3 إلى IN، ومن OUT إلى R3، واربط N المقياس بـ N المصدر. لاحظ أن p.f أقل من 1 ومتقدم (LEAD).',
+      ok: s => starRX(s, 'C') && Math.abs(s.pf.I - s.m.A3) < 0.02 && s.pf.V > 200 && s.pf.pf != null && Math.abs(s.pf.pf) < 0.97 && s.pf.Q < 0 },
     { t: 'اجعل سلكترات المقاومات الثلاث على نفس الرقم وسلكترات المتسعات الثلاث على نفس الرقم (تيار أقل من 5A)، ولاحظ أن In ≈ 0. اضغط «سجّل القراءات» لحالة الاتزان.',
-      ok: s => starRX(s, 'C') && eqRX(s, 'C') && s.m.A4 < 0.03 && logOf('e8').some(r => (r.A4 || 0) < 0.03 && r.A1 > 0.05) },
+      ok: s => starRX(s, 'C') && eqRX(s, 'C') && s.m.A6 < 0.03 && logOf('e8').some(r => (r.A6 || 0) < 0.03 && r.A1 > 0.05) },
     { t: 'عند نفس التيار غيّر قيمة المقاومة والمتسعة لطور واحد فقط، ثم اضغط «سجّل القراءات» لحالة عدم الاتزان.',
-      ok: s => starRX(s, 'C') && !eqRX(s, 'C') && s.m.A4 > 0.05 && logOf('e8').some(r => (r.A4 || 0) > 0.05) }
+      ok: s => starRX(s, 'C') && !eqRX(s, 'C') && s.m.A6 > 0.05 && logOf('e8').some(r => (r.A6 || 0) > 0.05) }
   ],
   done: 'تيار الحمل السعوي يتقدم على الجهد بزاوية Ø، فمعامل القدرة أقل من 1 ومتقدم (LEAD)، والقدرة غير الفعالة سالبة (الحمل يولّد قدرة غير فعالة بدل أن يسحبها). في حالة الاتزان In = 0، وعند عدم الاتزان يمر في خط التعادل المجموع الاتجاهي Ir + Is + It (شاهد الرسم الاتجاهي). القدرات لكل طور: P = Vph × Iph × cos Ø، و Q = −Vph × Iph × sin Ø، و S = Vph × Iph. الاستفادة: القدرة غير الفعالة السالبة للمتسعات تعوّض القدرة غير الفعالة الموجبة للأحمال الحثية (كما في تجربة 3)، فيتحسن معامل القدرة ويقل التيار والخسائر وهبوط الجهد في المنظومة.',
   discuss: [
@@ -1337,24 +1522,21 @@ EXPS.e8 = {
   solution: [
     { wires: [['R', 'A1p', 'red'], ['A1n', 'R1a', 'red'], ['R1b', 'C1a', 'red'],
       ['S', 'A2p', 'yellow'], ['A2n', 'R2a', 'yellow'], ['R2b', 'C2a', 'yellow'],
-      ['T', 'A3p', 'blue'], ['A3n', 'W1i', 'blue'], ['W1o', 'R3a', 'blue'], ['R3b', 'C3a', 'blue'],
-      ['C1b', 'C2b', 'black'], ['C2b', 'C3b', 'black'], ['C3b', 'A4p', 'black'], ['A4n', 'N', 'black'], ['W1n', 'N', 'black'],
-      ['V2p', 'R', 'green'], ['V2n', 'S', 'green']], steps: { R1: 4, R2: 4, R3: 4, C1: 4, C2: 4, C3: 4 }, record: true },
+      ['T', 'A3p', 'blue'], ['A3n', 'PF1i', 'blue'], ['PF1o', 'R3a', 'blue'], ['R3b', 'C3a', 'blue'],
+      ['C1b', 'C2b', 'black'], ['C2b', 'C3b', 'black'], ['C3b', 'A6p', 'black'], ['A6n', 'N', 'black'], ['PF1n', 'N', 'black']], steps: { R1: 4, R2: 4, R3: 4, C1: 4, C2: 4, C3: 4 }, record: true },
     { steps: { R1: 7, C1: 7 }, record: true }
   ]
 };
-const starIC = () => { const b = (state.logs.e8 || []).find(r => (r.A4 || 0) < 0.03 && r.A1 > 0.05); return b ? b.A1 : 0.55; };
+const starIC = () => { const b = (state.logs.e8 || []).find(r => (r.A6 || 0) < 0.03 && r.A1 > 0.05); return b ? b.A1 : 0.55; };
 EXPS.e9 = {
   title: 'تجربة 9: تحميل محولات التوزيع بأحمال سعوية مثلثية Δ (متزن وغير متزن)',
-  goal: 'دراسة تأثير الحمل السعوي بالاتصال المثلثي على محولات التوزيع الكهربائية. كل ضلع في المثلث فيه مقاومة ومتسعة على التوالي. أميترات الخط: A1 = Ir، A2 = Is، A3 = It. أميترات الطور: A6 = Irs، A7 = Ist، A8 = Irt (الشاشات الحمراء تحت خط النقل). الواطميتر W1 يعمل كمقياس p.f على خط R.',
+  goal: 'دراسة تأثير الحمل السعوي بالاتصال المثلثي على محولات التوزيع الكهربائية. كل ضلع في المثلث فيه مقاومة ومتسعة على التوالي. أميترات الخط: A1 = Ir، A2 = Is، A3 = It. أميترات الطور: A6 = Irt، A7 = Irs، A8 = Ist (الشاشات الحمراء تحت خط النقل). مقياس معامل القدرة PF1 (المقياس التماثلي بجانب W1) على خط R.',
   steps: [
     { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 / 220 V).', ok: s => s.on },
-    { t: 'صل الدائرة كما في الشكل: R ← A1، و S ← A2، و T ← A3. اربط كل ضلع من المثلث بين خطين: (A6 ← R1 ← C1) بين R و S، و (A7 ← R2 ← C2) بين S و T، و (A8 ← R3 ← C3) بين T و R. ارفع سلكترات المقاومات والمتسعات عن 0.',
+    { t: 'صل الدائرة كما في الشكل: R ← A1، و S ← A2، و T ← A3. اربط كل ضلع من المثلث بين خطين: (R1 ← C1 ← A7 = Irs) بين R و S، و (R2 ← C2 ← A8 = Ist) بين S و T، و (R3 ← C3 ← A6 = Irt) بين T و R. ارفع سلكترات المقاومات والمتسعات عن 0.',
       ok: s => deltaRX(s, 'C') },
-    { t: 'أدخل مقياس p.f (الواطميتر W1) على خط R بعد A1: من A1 إلى IN، ومن OUT إلى المثلث، واربط N الواطميتر بـ N المصدر. لاحظ أن p.f متقدم (LEAD).',
-      ok: s => deltaRX(s, 'C') && Math.abs(s.w.I - s.m.A1) < 0.02 && s.w.V > 200 && s.w.pf != null && Math.abs(s.w.pf) < 0.97 && s.w.Q < 0 },
-    { t: 'اربط الفولتميتر V2 بين خطين لقياس VL. في الاتصال المثلثي جهد طور الحمل Vph = VL.',
-      ok: s => deltaRX(s, 'C') && [['R', 'S'], ['S', 'T'], ['T', 'R']].some(([a, b]) => s.pair('V2p', 'V2n', a, b)) },
+    { t: 'أدخل مقياس معامل القدرة PF1 (المقياس التماثلي بجانب W1) على خط R بعد A1: من A1 إلى IN، ومن OUT إلى المثلث. لا يوجد خط بارد (N) في الاتصال المثلثي، فيُربط طرف N للمقياس على خط S بعد A2 كما في الشكل. لاحظ أن p.f متقدم (LEAD).',
+      ok: s => deltaRX(s, 'C') && Math.abs(s.pf.I - s.m.A1) < 0.02 && s.pf.V > 200 && s.pf.pf != null && Math.abs(s.pf.pf) < 0.97 && s.pf.Q < 0 },
     { t: 'اجعل الأطوار الثلاثة متساوية بحيث يكون تيار الطور (A6 و A7 و A8) مساوياً لتيار الطور في تجربة 8 بالنجمة (0.55 A إذا استخدمت R = 4 و C = 4 هناك). جرّب سلكترات المقاومات على 2 والمتسعات على 3. اضغط «سجّل القراءات» لحالة الاتزان.',
       ok: s => deltaRX(s, 'C') && eqRX(s, 'C') && Math.abs(s.m.A6 - starIC()) < 0.1 * starIC() && logOf('e9').some(r => deltaBal(r) && Math.abs((r.A6 || 0) - starIC()) < 0.1 * starIC()) },
     { t: 'عند نفس التيار غيّر قيمة المقاومة والمتسعة لطور واحد فقط، ثم اضغط «سجّل القراءات» لحالة عدم الاتزان.',
@@ -1368,34 +1550,34 @@ EXPS.e9 = {
       a: 'المقاومي: التيار بنفس طور الجهد، p.f = 1، Q = 0، يسحب قدرة فعالة فقط وهو أقل الأحمال تياراً لنفس القدرة (في التجارب 4 و 5: p.f = 1.00). الحثي: التيار يتأخر عن الجهد، p.f أقل من 1 ومتأخر (LAG)، Q موجبة يسحبها من الشبكة، فيزيد التيار والخسائر وهبوط الجهد ويقلل سعة المحولات (في التجارب 6 و 7: p.f ≈ 0.62 إلى 0.72 LAG). السعوي: التيار يتقدم على الجهد، p.f أقل من 1 ومتقدم (LEAD)، Q سالبة يولّدها للشبكة، فيعوّض الأحمال الحثية ويحسّن معامل القدرة والجهد، لكن زيادته ترفع الجهد وقد تسبب رنيناً (في التجارب 8 و 9: p.f ≈ 0.61 إلى 0.72 LEAD). لهذا تصمَّم الشبكة بحيث تُعوَّض الأحمال الحثية بالمتسعات بالقدر المناسب فقط.' }
   ],
   solution: [
-    { wires: [['R', 'A1p', 'red'], ['A1n', 'W1i', 'red'], ['W1n', 'N', 'black'], ['S', 'A2p', 'yellow'], ['T', 'A3p', 'blue'],
-      ['W1o', 'A6p', 'red'], ['A6n', 'R1a', 'red'], ['R1b', 'C1a', 'red'], ['C1b', 'A2n', 'yellow'],
-      ['A2n', 'A7p', 'yellow'], ['A7n', 'R2a', 'yellow'], ['R2b', 'C2a', 'yellow'], ['C2b', 'A3n', 'blue'],
-      ['A3n', 'A8p', 'blue'], ['A8n', 'R3a', 'blue'], ['R3b', 'C3a', 'blue'], ['C3b', 'W1o', 'red'],
-      ['V2p', 'R', 'green'], ['V2n', 'S', 'green']], steps: { R1: 2, R2: 2, R3: 2, C1: 3, C2: 3, C3: 3 }, record: true },
+    { wires: [['R', 'A1p', 'red'], ['A1n', 'PF1i', 'red'], ['PF1o', 'R1a', 'red'], ['PF1n', 'A2n', 'yellow'],
+      ['S', 'A2p', 'yellow'], ['A2n', 'R2a', 'yellow'], ['T', 'A3p', 'blue'], ['A3n', 'R3a', 'blue'],
+      ['R1b', 'C1a', 'yellow'], ['C1b', 'A7p', 'yellow'], ['A7n', 'R2a', 'yellow'],
+      ['R2b', 'C2a', 'blue'], ['C2b', 'A8p', 'blue'], ['A8n', 'R3a', 'blue'],
+      ['R3b', 'C3a', 'red'], ['C3b', 'A6p', 'red'], ['A6n', 'R1a', 'red']], steps: { R1: 2, R2: 2, R3: 2, C1: 3, C2: 3, C3: 3 }, record: true },
     { steps: { R1: 4, C1: 4 }, record: true }
   ]
 };
-// delta of R + X legs between lines, each with its phase ammeter (A6, A7, A8)
+// delta of R + X legs between lines, each with its phase ammeter (manual figure: A7 = Irs, A8 = Ist, A6 = Irt)
 function deltaRX(s, X) {
   const feeds = (am, ph) => s.same(am + 'p', ph) || s.same(am + 'n', ph);
   const leg = (am, r, x) => s.L[r].I > 0.05 && Math.abs(s.L[r].I - s.m[am]) < 0.02 && Math.abs(s.L[x].I - s.L[r].I) < 0.02 && s.same(r + 'b', x + 'a') && s.vd(r + 'a', x + 'b') > 360;
   return s.on && feeds('A1', 'R') && feeds('A2', 'S') && feeds('A3', 'T') &&
-    leg('A6', 'R1', X + '1') && leg('A7', 'R2', X + '2') && leg('A8', 'R3', X + '3') && s.m.A1 > 0.05 && s.m.A2 > 0.05 && s.m.A3 > 0.05;
+    leg('A7', 'R1', X + '1') && leg('A8', 'R2', X + '2') && leg('A6', 'R3', X + '3') && s.m.A1 > 0.05 && s.m.A2 > 0.05 && s.m.A3 > 0.05;
 }
 /* ---------- experiment 11: capacitors improving the power factor of a 3-phase motor ---------- */
 const motorFed = s => s.on && (s.motor === 'fwd' || s.motor === 'rev') &&
-  (s.same('A1n', 'Mo_R') || s.same('A1p', 'Mo_R')) && Math.abs(s.w.I - s.m.A1) < 0.03 && s.w.V > 200 && s.m.A1 > 0.5;
+  (s.same('A1n', 'Mo_R') || s.same('A1p', 'Mo_R')) && Math.abs(s.w.I - s.m.A1) < 0.03 && s.w.V > 200 && Math.abs(s.pf.I - s.m.A1) < 0.03 && s.pf.V > 200 && s.m.A1 > 0.5;
 const e11Base = () => logOf('e11').find(r => r.cstep === 0 && r.A1 > 0.5);
 const capsOn = s => ['C1', 'C2', 'C3'].every(id => s.L[id].I > 0.05) && Math.abs(s.m.A2 - s.L.C1.I) < 0.02 &&
   s.same('C1b', 'C2b') && s.same('C2b', 'C3b') && (!e11Base() || s.m.A1 < e11Base().A1 - 0.02);
 const capCaseNote = '(الثلاثة على نفس الرقم)';
 EXPS.e11 = {
   title: 'تجربة 11: الأحمال السعوية وأثرها في تحسين معامل القدرة',
-  goal: 'دراسة تأثير ربط الأحمال السعوية في الشبكة الكهربائية وأثرها في تحسين معامل القدرة. الحمل الحثي هو المحرك الثلاثي M. على خط R: الواطميتر W1 (يقرأ P و p.f) ثم الأميتر A1 (I). أميتر المتسعة Ic هو A2. جهد الطور V يُقرأ من شاشة R أعلى اللوحة.',
+  goal: 'دراسة تأثير ربط الأحمال السعوية في الشبكة الكهربائية وأثرها في تحسين معامل القدرة. الحمل الحثي هو المحرك الثلاثي M. على خط R: مقياس معامل القدرة PF1 (المقياس التماثلي بجانب W1) ثم الواطميتر W1 ثم الأميتر A1 (I). أميتر المتسعة Ic هو A2. جهد الطور V يُقرأ من شاشة R أعلى اللوحة.',
   steps: [
     { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر (380 V).', ok: s => s.on },
-    { t: 'صل المحرك كما في الشكل: R ← IN للواطميتر W1، و OUT ← (+) A1، و (−) A1 ← طرف R للمحرك M. و S ← طرف S للمحرك، و T ← طرف T للمحرك. اربط N الواطميتر بـ N. تأكد أن المحرك يدور.',
+    { t: 'صل المحرك كما في الشكل: R ← IN لمقياس معامل القدرة PF1، و OUT ← IN للواطميتر W1، و OUT ← (+) A1، و (−) A1 ← طرف R للمحرك M. و S ← طرف S للمحرك، و T ← طرف T للمحرك. اربط طرف N لـ PF1 وللواطميتر بـ N. تأكد أن المحرك يدور.',
       ok: s => motorFed(s) },
     { t: 'سجّل قراءات الأجهزة بدون إضافة الحمل السعوي: اترك سلكترات المتسعات على 0 واضغط «سجّل القراءات».',
       ok: s => motorFed(s) && !!e11Base() },
@@ -1416,7 +1598,7 @@ EXPS.e11 = {
       a: 'نقصان التيار لنفس القدرة الفعالة، فتقل خسائر I²R في الخطوط والمحولات ويقل هبوط الجهد. وتتحرر سعة (kVA) في المولدات والمحولات والكابلات، فيمكن تغذية أحمال إضافية بدون توسعة. ويمكن استخدام كابلات ومعدات أصغر، ويتجنب المشترك غرامات انخفاض معامل القدرة ويقل رسم الطلب الأقصى بالـ kVA في فاتورته.' }
   ],
   solution: (() => {
-    const motor = [['R', 'W1i', 'red'], ['W1o', 'A1p', 'red'], ['A1n', 'Mo_R', 'red'], ['S', 'Mo_S', 'yellow'], ['T', 'Mo_T', 'blue'], ['W1n', 'N', 'black']];
+    const motor = [['R', 'PF1i', 'red'], ['PF1o', 'W1i', 'red'], ['PF1n', 'N', 'black'], ['W1o', 'A1p', 'red'], ['A1n', 'Mo_R', 'red'], ['S', 'Mo_S', 'yellow'], ['T', 'Mo_T', 'blue'], ['W1n', 'N', 'black']];
     const caps = [...motor, ['Mo_R', 'A2p', 'red'], ['A2n', 'C1a', 'red'], ['Mo_S', 'C2a', 'yellow'], ['Mo_T', 'C3a', 'blue'], ['C1b', 'C2b', 'black'], ['C2b', 'C3b', 'black']];
     const st = [{ wires: motor, record: true }];
     [1, 2, 3, 4, 5].forEach(k => st.push({ wires: caps, steps: { C1: k, C2: k, C3: k }, record: true }));
@@ -1466,15 +1648,15 @@ const near = (a, b) => Math.abs(a - b) < 0.15;
 function e10Circuit(s) {
   const loadI = ['R1', 'R2', 'R3'].reduce((a, id) => a + s.L[id].I, 0);
   const K = s.wm.K1;
-  return s.on && s.same('K1i', 'R') && K.I > 0.05 && Math.abs(K.I - s.m.A1) < 0.03 && Math.abs(s.w.I - s.m.A1) < 0.03 &&
-    K.V > 200 && s.w.V > 200 && Math.abs(loadI - s.m.A1) < 0.03 && s.m.V2 > 200;
+  return s.on && s.same('K1i', 'R') && K.I > 0.05 && Math.abs(K.I - s.m.SOL) < 0.03 && Math.abs(s.w.I - s.m.SOL) < 0.03 &&
+    K.V > 200 && s.w.V > 200 && Math.abs(s.pf.I - s.m.SOL) < 0.03 && s.pf.V > 200 && Math.abs(loadI - s.m.SOL) < 0.03 && s.m.V2 > 200;
 }
 EXPS.e10 = {
   title: 'تجربة 10: منحنى الحمل (Load curve)',
-  goal: 'رسم منحنى الحمل، ودراسة التأثير السلبي لأقصى حمل على الشبكة الكهربائية والطرق اللازمة لتشتيت حمل الذروة. الدائرة أحادية الطور 220 V: عداد الطاقة K.W.H (K1) ثم الواطميتر W1 (يقرأ P و p.f) ثم الأميتر A1 ثم الحمل المقاومي، والفولتميتر V2 على طرفي الحمل. الحمل المتغير R هو المقاومات R1 و R2 و R3 على التوازي، وكل خطوة في أي سلكتر تضيف 0.25 A.',
+  goal: 'رسم منحنى الحمل، ودراسة التأثير السلبي لأقصى حمل على الشبكة الكهربائية والطرق اللازمة لتشتيت حمل الذروة. الدائرة أحادية الطور 220 V: عداد الطاقة K.W.H (K1) ثم مقياس معامل القدرة PF1 ثم الواطميتر W1 ثم الأميتر ذو المؤشر (بجانب اللوح الشمسي، 0–5 A) ثم الحمل المقاومي، والفولتميتر V2 على طرفي الحمل. الحمل المتغير R هو المقاومات R1 و R2 و R3 على التوازي، وكل خطوة في أي سلكتر تضيف 0.25 A.',
   steps: [
     { t: 'اضغط على القاطع الرئيسي لتشغيل المصدر.', ok: s => s.on },
-    { t: 'صل الدائرة كما في الشكل: R ← IN لعداد K.W.H، و OUT ← IN للواطميتر W1، و OUT ← (+) A1، و (−) A1 ← الأطراف اليسرى للمقاومات R1 و R2 و R3، والأطراف اليمنى ← N. اربط طرف N لعداد K.W.H وللواطميتر بـ N، واربط V2 على طرفي الحمل. ارفع سلكتر R1 إلى 4 (تيار 1 A).',
+    { t: 'صل الدائرة كما في الشكل: R ← IN لعداد K.W.H، و OUT ← IN لمقياس معامل القدرة PF1 (بجانب W1)، و OUT ← IN للواطميتر W1، و OUT ← (+) الأميتر ذو المؤشر (بجانب اللوح الشمسي)، و (−) الأميتر ← الأطراف اليسرى للمقاومات R1 و R2 و R3، والأطراف اليمنى ← N. اربط طرف N لعداد K.W.H ولـ PF1 وللواطميتر بـ N، واربط V2 على طرفي الحمل. ارفع سلكتر R1 إلى 4 (تيار 1 A).',
       ok: s => e10Circuit(s) },
     { t: 'سجّل قراءة K.W.H قبل التشغيل: بعد ضبط التيار على 1 A اضغط «ابدأ المؤقت» في بطاقة «ساعة التجربة». كل 5 دقائق من وقت التجربة تُسجَّل القراءات تلقائياً ويتوقف المؤقت.',
       ok: () => E10.kwh0 != null },
@@ -1499,7 +1681,7 @@ EXPS.e10 = {
       a: 'الحمل الأساس هو أقل حمل يبقى موجوداً على الشبكة طوال اليوم، أي الجزء السفلي الثابت من منحنى الحمل. تغذيه محطات تعمل بشكل مستمر وبكفاءة عالية وكلفة تشغيل منخفضة (البخارية والنووية والكهرومائية)، أما الجزء المتغير فوقه (الحمل المتوسط وحمل الذروة) فتغذيه محطات أسرع في الإقلاع والإيقاف مثل الغازية والديزل ومحطات الضخ والتخزين.' }
   ],
   solution: [
-    { wires: [['R', 'K1i', 'red'], ['K1o', 'W1i', 'red'], ['W1o', 'A1p', 'red'], ['A1n', 'R1a', 'red'], ['R1a', 'R2a', 'red'], ['R2a', 'R3a', 'red'],
+    { wires: [['R', 'K1i', 'red'], ['K1o', 'PF1i', 'red'], ['PF1o', 'W1i', 'red'], ['PF1n', 'N', 'black'], ['W1o', 'SOLp', 'red'], ['SOLn', 'R1a', 'red'], ['R1a', 'R2a', 'red'], ['R2a', 'R3a', 'red'],
       ['R1b', 'N', 'black'], ['R2b', 'R1b', 'black'], ['R3b', 'R2b', 'black'], ['K1n', 'N', 'black'], ['W1n', 'N', 'black'],
       ['V2p', 'R1a', 'green'], ['V2n', 'R1b', 'green']], steps: { R1: 4 },
       run10: [{ R2: 0, R3: 0 }, { R2: 4, R3: 0 }, { R2: 4, R3: 4 }, { R2: 4, R3: 4 }, { R2: 4, R3: 0 }, { R2: 0, R3: 0 }, { R2: 4, R3: 0 }, { R2: 0, R3: 0 }, { R2: 4, R3: 4 }] }
@@ -1509,7 +1691,7 @@ function e10Reset() { E10.simT = 0; E10.running = false; E10.kwh0 = null; E10.ms
 function e10Record() {
   const rows = e10Rows(), n = rows.length;
   if (n >= 9 || !last) return;
-  rows.push({ case: Math.floor(n / 3), Tabs: (n % 3 + 1) * 5, I: last.m.A1, PF: last.w.pf, P: last.w.P, KWH: state.kwh, V: last.m.V2, kwh0: E10.kwh0 });
+  rows.push({ case: Math.floor(n / 3), Tabs: (n % 3 + 1) * 5, I: last.m.SOL, PF: pfRead(last) ? pfRead(last).pf : null, P: last.w.P, KWH: state.kwh, V: last.m.V2, kwh0: E10.kwh0 });
   const m = n + 1;
   if (m >= 9) E10.msg = 'اكتملت قراءات الحالات الثلاث. شاهد منحنى الحمل والحسابات.';
   else {
@@ -1518,13 +1700,13 @@ function e10Record() {
       (T ? `اضبط التيار على ${T[k]} A` : 'اضبط تياراً مختلفاً (متفرقاً)') + ' ثم اضغط «استمرار».';
   }
 }
-// star of R + X legs (X = 'L' inductors or 'C' capacitors), star point to N through A4
+// star of R + X legs (X = 'L' inductors or 'C' capacitors), star point to N through A6
 function starRX(s, X) {
   const feeds = (am, ph) => s.same(am + 'p', ph) || s.same(am + 'n', ph);
   const leg = (am, r, x) => s.L[r].I > 0.05 && Math.abs(s.L[r].I - s.m[am]) < 0.02 && Math.abs(s.L[x].I - s.L[r].I) < 0.02 && s.same(r + 'b', x + 'a');
   return s.on && feeds('A1', 'R') && feeds('A2', 'S') && feeds('A3', 'T') &&
     leg('A1', 'R1', X + '1') && leg('A2', 'R2', X + '2') && leg('A3', 'R3', X + '3') &&
-    s.same(X + '1b', X + '2b') && s.same(X + '2b', X + '3b') && s.pair('A4p', 'A4n', X + '1b', 'N');
+    s.same(X + '1b', X + '2b') && s.same(X + '2b', X + '3b') && s.pair('A6p', 'A6n', X + '1b', 'N');
 }
 const eqRX = (s, X) => equalSteps(s) && s.st[X + '1'] === s.st[X + '2'] && s.st[X + '2'] === s.st[X + '3'];
 function e6Circuit(s) {
@@ -1532,14 +1714,14 @@ function e6Circuit(s) {
   const leg = (am, r, l) => s.L[r].I > 0.05 && Math.abs(s.L[r].I - s.m[am]) < 0.02 && Math.abs(s.L[l].I - s.L[r].I) < 0.02 && s.same(r + 'b', l + 'a');
   return s.on && feeds('A1', 'R') && feeds('A2', 'S') && feeds('A3', 'T') &&
     leg('A1', 'R1', 'L1') && leg('A2', 'R2', 'L2') && leg('A3', 'R3', 'L3') &&
-    s.same('L1b', 'L2b') && s.same('L2b', 'L3b') && s.pair('A4p', 'A4n', 'L1b', 'N');
+    s.same('L1b', 'L2b') && s.same('L2b', 'L3b') && s.pair('A6p', 'A6n', 'L1b', 'N');
 }
 const eqRL = s => equalSteps(s) && s.st.L1 === s.st.L2 && s.st.L2 === s.st.L3;
 function e5Circuit(s) {
   const feeds = (am, ph) => s.same(am + 'p', ph) || s.same(am + 'n', ph);
   const meas = (am, ld) => s.L[ld].I > 0.05 && Math.abs(s.L[ld].I - s.m[am]) < 0.02 && s.L[ld].V > 360;
   return s.on && feeds('A1', 'R') && feeds('A2', 'S') && feeds('A3', 'T') &&
-    meas('A6', 'R1') && meas('A7', 'R2') && meas('A8', 'R3') && s.m.A1 > 0.05 && s.m.A2 > 0.05 && s.m.A3 > 0.05;
+    meas('A7', 'R1') && meas('A8', 'R2') && meas('A6', 'R3') && s.m.A1 > 0.05 && s.m.A2 > 0.05 && s.m.A3 > 0.05;
 }
 const deltaBal = r => { const v = [r.A6 || 0, r.A7 || 0, r.A8 || 0]; return Math.max(...v) - Math.min(...v) < 0.02; };
 function e4Circuit(s) {
@@ -1547,13 +1729,13 @@ function e4Circuit(s) {
   const meas = (am, ld) => s.L[ld].I > 0.05 && Math.abs(s.L[ld].I - s.m[am]) < 0.02;
   return s.on && feeds('A1', 'R') && feeds('A2', 'S') && feeds('A3', 'T') &&
     meas('A1', 'R1') && meas('A2', 'R2') && meas('A3', 'R3') &&
-    s.same('R1b', 'R2b') && s.same('R2b', 'R3b') && s.pair('A4p', 'A4n', 'R1b', 'N');
+    s.same('R1b', 'R2b') && s.same('R2b', 'R3b') && s.pair('A6p', 'A6n', 'R1b', 'N');
 }
 const equalSteps = s => s.st.R1 === s.st.R2 && s.st.R2 === s.st.R3;
 const logOf = exp => state.logs[exp] || (state.logs[exp] = []);
 function ctx(r) {
   const same = (a, b) => r.root[a] === r.root[b];
-  return { on: state.on, m: r.m, w: r.w, wm: r.wm, L: r.load, st: state.steps, same, vd: r.vd, motor: r.motor, sync: r.sync, pair: (p, n, x, y) => (same(p, x) && same(n, y)) || (same(p, y) && same(n, x)) };
+  return { on: state.on, m: r.m, w: r.w, pf: r.wm.PF1, wm: r.wm, L: r.load, st: state.steps, same, vd: r.vd, motor: r.motor, sync: r.sync, pair: (p, n, x, y) => (same(p, x) && same(n, y)) || (same(p, y) && same(n, x)) };
 }
 
 /* ---------- UI references ---------- */
@@ -1746,11 +1928,12 @@ $('exp-solve').addEventListener('click', () => {
 });
 
 /* ---------- readings log ---------- */
+const pfRead = r => ['PF1', 'PF2'].map(m => r.wm[m]).find(w => w.I > 0.005 && w.V > 1) || null;
 function recordRow() {
   if (!last) return;
   const m = last.m;
   const ph = state.on ? last.phV : { R: 0, S: 0, T: 0 };
-  logOf(state.exp).push({ V1: m.V1, V2: m.V2, A1: m.A1, A2: m.A2, A3: m.A3, A4: m.A4, A5: m.A5, A6: m.A6, A7: m.A7, A8: m.A8, P: last.w.P, PF: last.w.pf, Qs: last.w.Q < 0 ? -1 : 1, cstep: state.steps.C1 === state.steps.C2 && state.steps.C2 === state.steps.C3 ? state.steps.C1 : null, Vph: ph.R, VphS: ph.S, VphT: ph.T });
+  logOf(state.exp).push({ V1: m.V1, V2: m.V2, A1: m.A1, A2: m.A2, A3: m.A3, A6: m.A6, A7: m.A7, A8: m.A8, VL: state.on ? last.lineV[0] : 0, P: last.w.P, PF: pfRead(last) ? pfRead(last).pf : null, Qs: pfRead(last) && pfRead(last).Q < 0 ? -1 : 1, cstep: state.steps.C1 === state.steps.C2 && state.steps.C2 === state.steps.C3 ? state.steps.C1 : null, Vph: ph.R, VphS: ph.S, VphT: ph.T });
 }
 $('log-add').addEventListener('click', () => { recordRow(); renderLog(); checkExp(); drawPhasor(last); save(); });
 $('log-clear').addEventListener('click', () => { state.logs[state.exp] = []; progress[state.exp] = []; if (state.exp === 'e10') e10Reset(); renderLog(); checkExp(); renderClock(); drawCurve(); save(); });
@@ -1758,45 +1941,50 @@ $('log-clear').addEventListener('click', () => { state.logs[state.exp] = []; pro
 const f1 = v => v.toFixed(1), f2 = v => v.toFixed(2);
 const pfOf = r => r.PF == null ? null : Math.abs(r.PF);
 const vph = (r, k = 'Vph') => r[k] != null ? r[k] : r.V1;
+const vl = r => r.VL != null ? r.VL : r.V2;   // line voltage: supply voltmeter (older rows: V2)
 const pCalc = (r, I, k) => pfOf(r) == null ? '—' : f1(vph(r, k) * I * pfOf(r));
+// delta table; irs/ist/irt name the ammeters in the R–S, S–T and T–R branches
+const deltaCols = (irs, ist, irt) => [['الحمل Δ', r => deltaBal(r) ? 'متزن' : 'غير متزن'], ['Ir (A)', r => f2(r.A1)], ['Is (A)', r => f2(r.A2)], ['It (A)', r => f2(r.A3)],
+  ['Irs (A)', r => f2(r[irs] || 0)], ['Ist (A)', r => f2(r[ist] || 0)], ['Irt (A)', r => f2(r[irt] || 0)],
+  ['VL (V)', r => f1(vl(r))], ['VPh (V)', r => f1(vl(r))], ['p.f', r => pfOf(r) == null ? '—' : f2(pfOf(r))],
+  ['Pr (W)', r => dP(r, r[irs]), true], ['Ps (W)', r => dP(r, r[ist]), true], ['Pt (W)', r => dP(r, r[irt]), true]];
 const LOG_COLS = {
-  default: [['Vph', r => f1(vph(r))], ['V2', r => f1(r.V2)], ['A1', r => f2(r.A1)], ['A2', r => f2(r.A2)], ['A3', r => f2(r.A3)], ['A4', r => f2(r.A4 || 0)],
+  default: [['Vph', r => f1(vph(r))], ['V2', r => f1(r.V2)], ['A1', r => f2(r.A1)], ['A2', r => f2(r.A2)], ['A3', r => f2(r.A3)], ['A6', r => f2(r.A6 || 0)],
     ['P (W)', r => f1(r.P)], ['PF', r => pfOf(r) == null ? '—' : f2(pfOf(r))]],
-  e4: [['الحمل Y', r => (r.A4 || 0) < 0.03 ? 'متزن' : 'غير متزن'], ['Ir (A)', r => f2(r.A1)], ['Is (A)', r => f2(r.A2)], ['It (A)', r => f2(r.A3)], ['In (A)', r => f2(r.A4 || 0)],
-    ['VL (V)', r => f1(r.V2)], ['Vph (V)', r => f1(vph(r))], ['p.f', r => pfOf(r) == null ? '—' : f2(pfOf(r))],
+  e4: [['الحمل Y', r => (r.A6 || 0) < 0.03 ? 'متزن' : 'غير متزن'], ['Ir (A)', r => f2(r.A1)], ['Is (A)', r => f2(r.A2)], ['It (A)', r => f2(r.A3)], ['In (A)', r => f2(r.A6 || 0)],
+    ['VL (V)', r => f1(r.VL != null ? r.VL : r.V2)], ['Vph (V)', r => f1(vph(r))], ['p.f', r => pfOf(r) == null ? '—' : f2(pfOf(r))],
     ['Pr (W)', r => pCalc(r, r.A1, 'Vph'), true], ['Ps (W)', r => pCalc(r, r.A2, 'VphS'), true], ['Pt (W)', r => pCalc(r, r.A3, 'VphT'), true]],
-  e5: [['الحمل Δ', r => deltaBal(r) ? 'متزن' : 'غير متزن'], ['Ir (A)', r => f2(r.A1)], ['Is (A)', r => f2(r.A2)], ['It (A)', r => f2(r.A3)],
-    ['Irs (A)', r => f2(r.A6 || 0)], ['Ist (A)', r => f2(r.A7 || 0)], ['Irt (A)', r => f2(r.A8 || 0)],
-    ['VL (V)', r => f1(r.V2)], ['VPh (V)', r => f1(r.V2)], ['p.f', r => pfOf(r) == null ? '—' : f2(pfOf(r))],
-    ['Pr (W)', r => dP(r, r.A6), true], ['Ps (W)', r => dP(r, r.A7), true], ['Pt (W)', r => dP(r, r.A8), true]]
+  e5: deltaCols('A7', 'A8', 'A6')
 };
 // inductive star: per-phase P from the table, plus three-phase totals P, Q, S
 // Q is negative for a leading (capacitive) load
 const sinOf = r => pfOf(r) == null ? null : (r.Qs < 0 ? -1 : 1) * Math.sqrt(Math.max(0, 1 - pfOf(r) ** 2));
 const tot = (r, f) => pfOf(r) == null ? '—' : f1(['Vph', 'VphS', 'VphT'].reduce((a, k, i) => a + vph(r, k) * ([r.A1, r.A2, r.A3][i] || 0) * f(r), 0));
-LOG_COLS.e6 = [['الحمل Y', r => (r.A4 || 0) < 0.03 ? 'متزن' : 'غير متزن'], ['Ir (A)', r => f2(r.A1)], ['Is (A)', r => f2(r.A2)], ['It (A)', r => f2(r.A3)], ['In (A)', r => f2(r.A4 || 0)],
-  ['VL (V)', r => f1(r.V2)], ['Vph (V)', r => f1(vph(r))], ['p.f', r => pfOf(r) == null ? '—' : f2(pfOf(r))],
+LOG_COLS.e6 = [['الحمل Y', r => (r.A6 || 0) < 0.03 ? 'متزن' : 'غير متزن'], ['Ir (A)', r => f2(r.A1)], ['Is (A)', r => f2(r.A2)], ['It (A)', r => f2(r.A3)], ['In (A)', r => f2(r.A6 || 0)],
+  ['VL (V)', r => f1(vl(r))], ['Vph (V)', r => f1(vph(r))], ['p.f', r => pfOf(r) == null ? '—' : f2(pfOf(r))],
   ['Pr (W)', r => pCalc(r, r.A1, 'Vph'), true], ['Ps (W)', r => pCalc(r, r.A2, 'VphS'), true], ['Pt (W)', r => pCalc(r, r.A3, 'VphT'), true],
   ['P كلي (W)', r => tot(r, pfOf), true], ['Q كلي (VAR)', r => tot(r, sinOf), true], ['S كلي (VA)', r => tot(r, () => 1), true]];
 // delta: each load phase sees the line voltage, P = VL × Iph × p.f
-const dP = (r, I) => pfOf(r) == null ? '—' : f1(r.V2 * (I || 0) * pfOf(r));
+const dP = (r, I) => pfOf(r) == null ? '—' : f1(vl(r) * (I || 0) * pfOf(r));
 LOG_COLS.e8 = LOG_COLS.e6.map(c => c[0] === 'الحمل Y' ? ['الحمل السعوي Y', c[1]] : c);
-const dTot = (r, f) => pfOf(r) == null ? '—' : f1([r.A6, r.A7, r.A8].reduce((a, I) => a + r.V2 * (I || 0) * f(r), 0));
-LOG_COLS.e7 = [...LOG_COLS.e5.map(c => c[0] === 'الحمل Δ' ? ['الحمل الحثي Δ', c[1]] : c),
+const dTot = (r, f) => pfOf(r) == null ? '—' : f1([r.A6, r.A7, r.A8].reduce((a, I) => a + vl(r) * (I || 0) * f(r), 0));
+LOG_COLS.e7 = [...deltaCols('A7', 'A8', 'A6').map(c => c[0] === 'الحمل Δ' ? ['الحمل الحثي Δ', c[1]] : c),
   ['P كلي (W)', r => dTot(r, pfOf), true], ['Q كلي (VAR)', r => dTot(r, sinOf), true], ['S كلي (VA)', r => dTot(r, () => 1), true]];
 LOG_COLS.e9 = LOG_COLS.e7.map(c => c[0] === 'الحمل الحثي Δ' ? ['الحمل السعوي Δ', c[1]] : c);
-const DELTA_NOTE = 'في الاتصال المثلثي جهد طور الحمل VPh = VL ويُقرأ من V2.';
+const DELTA_NOTE = 'في الاتصال المثلثي جهد طور الحمل VPh = VL، ويُقرأ من فولتميتر المصدر أعلى اللوحة (KV3-72).';
 LOG_COLS.e10 = [['الحالة', r => CASE_NAMES[r.case]], ['T (min)', r => r.Tabs], ['I (A)', r => f2(r.I)], ['P.f', r => r.PF == null ? '—' : f2(Math.abs(r.PF))],
   ['P (W)', r => f1(r.P)], ['K.W.H', r => r.KWH.toFixed(4)], ['V (V)', r => f1(r.V)]];
 const pfTag = r => pfOf(r) == null ? '—' : f2(pfOf(r)) + (r.Qs < 0 ? ' lead' : ' lag');
 const phCalc = (r, f) => pfOf(r) == null ? '—' : f1(vph(r) * r.A1 * f(r));
 LOG_COLS.e11 = [['الحمل السعوي', r => r.cstep == null ? '—' : String(r.cstep)], ['V (volt)', r => f1(vph(r))], ['I (Amp)', r => f2(r.A1)], ['Ic (Amp)', r => f2(r.A2)], ['cos Ø', pfTag],
   ['P (W)', r => phCalc(r, pfOf), true], ['Q (VAR)', r => phCalc(r, sinOf), true], ['S (VA)', r => phCalc(r, () => 1), true]];
-const LOG_NOTES = { e5: DELTA_NOTE, e7: DELTA_NOTE, e9: DELTA_NOTE,
+const STAR_NOTE = 'VL من فولتميتر المصدر أعلى اللوحة (KV3-72)، و Vph من شاشات R و S و T.';
+const LOG_NOTES = { e4: STAR_NOTE, e6: STAR_NOTE, e8: STAR_NOTE, e5: DELTA_NOTE, e7: DELTA_NOTE, e9: DELTA_NOTE,
   e11: 'V هو جهد الطور من شاشة R أعلى اللوحة. P و Q و S محسوبة لطور واحد بالقوانين: Vph × Iph × cos Ø، و Vph × Iph × sin Ø، و Vph × Iph.',
   e10: () => `قراءة K.W.H قبل التشغيل = ${E10.kwh0 == null ? '—' : E10.kwh0.toFixed(4) + ' kWh'}. T هو وقت التجربة بالدقائق داخل كل حالة.` };
 function renderLog() {
   $('log-card').hidden = !!(EXPS[state.exp] && EXPS[state.exp].noLog);
+  if (fsMoved) $('log-add').hidden = $('log-card').hidden;   // full-screen bar
   const cols = LOG_COLS[state.exp] || LOG_COLS.default;
   const note = LOG_NOTES[state.exp];
   $('log-note').textContent = typeof note === 'function' ? note() : note || 'Vph تؤخذ من شاشات R و S و T أعلى اللوحة.';
@@ -1844,23 +2032,34 @@ const setNeedle = (id, v) => { const a = ANALOG[id]; const f = Math.max(-0.02, M
 let diskPos = 0;
 function renderKwh() { $('kwh-val').textContent = state.kwh.toFixed(3).padStart(8, '0'); $('kwh-disk').setAttribute('x', (341 + diskPos).toFixed(1)); }
 
+const SUP_LABELS = { LL: [['L1', 'L2'], ['L2', 'L3'], ['L3', 'L1']], LN: [['L1', 'N'], ['L2', 'N'], ['L3', 'N']] };
 function render(r) {
   ['R', 'S', 'T'].forEach(p => $('ind-' + p).textContent = state.on ? r.phV[p].toFixed(0) : '');
   $('ind-N').textContent = state.on ? '50.0' : '';
   setLamp('on', state.on ? 1 : 0); setLamp('off', state.on ? 0 : 1);
   [0, 1, 2].forEach(i => $('lev' + i).style.transform = state.on ? 'translateY(0px)' : 'translateY(13px)');
-  $('sup-val').textContent = state.on ? r.supply.toFixed(0) : '000';
+  {
+    const vals = supMode === 'LL' ? r.lineV : ['R', 'S', 'T'].map(p => state.on ? r.phV[p] : 0);
+    [0, 1, 2].forEach(i => {
+      $('sup-v' + i).textContent = state.on ? vals[i].toFixed(0) : '';
+      $('sup-led' + i).setAttribute('fill', state.on ? '#ff3030' : '#4a1212');
+      $('sup-la' + i).textContent = SUP_LABELS[supMode][i][0];
+      $('sup-lb' + i).textContent = SUP_LABELS[supMode][i][1];
+    });
+  }
 
   $('V1-val').textContent = fmtV(r.m.V1);
   ['A1', 'A2', 'A3', 'A6', 'A7', 'A8'].forEach(m => $(m + '-val').textContent = fmtA(r.m[m]));
-  ['V2', 'V6', 'SyV1', 'SyV2', 'A4', 'A5'].forEach(m => setNeedle(m, r.m[m]));
-  setNeedle('F1', r.f);
+  ['V2', 'V6', 'SyV1', 'SyV2'].forEach(m => setNeedle(m, r.m[m]));
+  ['PF1', 'PF2'].forEach(m => {
+    const w = r.wm[m], on = w.I > 0.005 && w.V > 1;
+    const phi = on ? Math.atan2(w.Q, w.P) * 180 / Math.PI : 0;   // + lagging, − leading
+    $(m + '-needle').style.transform = `rotate(${on ? Math.max(-50, Math.min(50, phi / 60 * 45)) : -50}deg)`;
+  });
+  setNeedle('A9', r.m.A9);
   ['W1', 'W2'].forEach(m => {
     const w = r.wm[m];
     $(m + '-p').textContent = Math.abs(w.P) < 0.05 ? '0.0' : w.P.toFixed(1);
-    let pf = 'PF ---';
-    if (w.pf != null) { const S = w.V * w.I; pf = 'PF ' + Math.abs(w.pf).toFixed(2) + (w.Q > 0.02 * S ? ' LAG' : w.Q < -0.02 * S ? ' LEAD' : ''); }
-    $(m + '-pf').textContent = pf;
   });
   renderKwh();
 
@@ -1881,9 +2080,9 @@ function render(r) {
   $('ind-syLHz').textContent = r.lamp['syL-R'] > 20 ? '50.0' : '';
   $('ind-syGHz').textContent = r.lamp['syG-R'] > 20 ? (r.sync.genSide && !gen.locked && !state.syncClosed ? gen.f.toFixed(1) : '50.0') : '';
   setLamp('sy-mid', br(r.lamp['sy-mid']) * 1.6);
-  ['R', 'S', 'T'].forEach(p => setLamp('gen-' + p, br(r.genV[p])));
+  ['R', 'S', 'T'].forEach(p => { setLamp('gen-' + p, br(r.genV[p])); $('genled-' + p).setAttribute('opacity', gen.running ? 1 : 0); });
   svg.querySelectorAll('.blade').forEach(b => b.style.transform = state.syncClosed ? 'rotate(0deg)' : 'rotate(-24deg)');
-  $('sync-knob').style.transform = state.syncClosed ? 'rotate(45deg)' : 'rotate(-45deg)';
+  $('sync-knob').style.transform = state.syncClosed ? 'rotate(60deg)' : 'rotate(0deg)';
 
   // motor
   const rot = $('motor-rotor');
@@ -1901,14 +2100,14 @@ function render(r) {
   renderReadings(r);
 }
 
+const pfText = w => (w.I > 0.005 && w.V > 1 && w.pf != null) ? f2(Math.abs(w.pf)) + (w.Q > 0.02 * w.V * w.I ? ' LAG' : w.Q < -0.02 * w.V * w.I ? ' LEAD' : '') : '—';
 const READ_LIST = [
   ['V1', 'رقمي يسار', r => fmtV(r.m.V1) + ' V', r => r.m.V1], ['V2', 'تماثلي يسار', r => fmtV(r.m.V2) + ' V', r => r.m.V2],
-  ['W1', 'واطميتر يسار', r => f1(r.wm.W1.P) + ' W', r => r.wm.W1.I], ['W1 PF', 'معامل القدرة', r => r.wm.W1.pf == null ? '—' : f2(Math.abs(r.wm.W1.pf)), r => r.wm.W1.I],
-  ['A4', 'تماثلي يسار', r => fmtA(r.m.A4) + ' A', r => r.m.A4],
+  ['W1', 'واطميتر يسار', r => f1(r.wm.W1.P) + ' W', r => r.wm.W1.I], ['PF1', 'معامل القدرة يسار', r => pfText(r.wm.PF1), r => r.wm.PF1.I],
   ['A1', 'تحت الخط', r => fmtA(r.m.A1) + ' A', r => r.m.A1], ['A2', 'تحت الخط', r => fmtA(r.m.A2) + ' A', r => r.m.A2], ['A3', 'تحت الخط', r => fmtA(r.m.A3) + ' A', r => r.m.A3],
   ['A6', 'تحت الخط يمين', r => fmtA(r.m.A6) + ' A', r => r.m.A6], ['A7', 'تحت الخط يمين', r => fmtA(r.m.A7) + ' A', r => r.m.A7], ['A8', 'تحت الخط يمين', r => fmtA(r.m.A8) + ' A', r => r.m.A8],
-  ['W2', 'واطميتر يمين', r => f1(r.wm.W2.P) + ' W', r => r.wm.W2.I], ['A5', 'تماثلي يمين', r => fmtA(r.m.A5) + ' A', r => r.m.A5],
-  ['V6', 'تماثلي يمين', r => fmtV(r.m.V6) + ' V', r => r.m.V6], ['F1', 'تردد', r => (r.m.F1 > 20 ? '50.0' : '—') + ' Hz', r => r.m.F1 > 20],
+  ['W2', 'واطميتر يمين', r => f1(r.wm.W2.P) + ' W', r => r.wm.W2.I], ['PF2', 'معامل القدرة يمين', r => pfText(r.wm.PF2), r => r.wm.PF2.I],
+  ['V6', 'تماثلي يمين', r => fmtV(r.m.V6) + ' V', r => r.m.V6], ['A9', 'تماثلي يمين', r => fmtA(r.m.A9) + ' A', r => r.m.A9],
   ['K1', 'عداد الطاقة', () => state.kwh.toFixed(4) + ' kWh', r => r.wm.K1.P > 1]
 ];
 /* ---------- generator control + synchroscope ---------- */
@@ -1981,9 +2180,14 @@ setInterval(() => {
 /* ---------- renewable energy: solar panel, controller, battery, inverter ---------- */
 function renCompute(r) {
   const same = (a, b) => r.root[a] === r.root[b];
-  const short = same('Sol_p', 'Sol_n');
-  const ok = !short && same('Sol_p', 'Ctl_p') && same('Sol_n', 'Ctl_n');
-  const rev = !short && same('Sol_p', 'Ctl_n') && same('Sol_n', 'Ctl_p');
+  // the panel ammeter conducts like a wire between its + and − terminals
+  const thru = (a, b) => same(a, b) || (same(a, 'SOLp') && same(b, 'SOLn')) || (same(a, 'SOLn') && same(b, 'SOLp'));
+  const short = thru('Sol_p', 'Sol_n');
+  const ok = !short && thru('Sol_p', 'Ctl_p') && thru('Sol_n', 'Ctl_n');
+  const rev = !short && thru('Sol_p', 'Ctl_n') && thru('Sol_n', 'Ctl_p');
+  // the meter reads only when the panel current flows through it (in series on one lead, or across the panel)
+  const meterIn = !same('SOLp', 'SOLn') && (short ? !same('Sol_p', 'Sol_n') : (ok || rev) && !(same('Sol_p', rev ? 'Ctl_n' : 'Ctl_p') && same('Sol_n', rev ? 'Ctl_p' : 'Ctl_n')));
+  const meterRev = meterIn && (same('SOLn', 'Sol_p') || same('SOLn', rev ? 'Ctl_p' : 'Ctl_n'));
   const k = ren.G / 1000, Isc = 0.62 * k, Voc = ren.G > 5 ? 19 + 2.5 * Math.min(1, k) : 0;
   const Vbat = 11.8 + 1.0 * ren.soc;
   const charging = ok && ren.soc < 0.999 && Isc > 0.005;
@@ -1992,7 +2196,7 @@ function renCompute(r) {
   const Pc = charging ? Ipv * Vbat : 0;
   const Pac = ren.inverter ? Math.max(0, r.inv.P) : 0;
   const Pdc = ren.inverter ? Pac / 0.9 + 1.5 : 0;   // 90 % efficiency + 1.5 W standby
-  return { ok, rev, short, Vpv, Ipv, Ppv: Vpv * Ipv, Vbat, Pc, Pac, Pdc, Ibat: (Pc - Pdc) / Vbat, charging };
+  return { ok, rev, short, Vpv, Ipv, Ia: meterIn && !meterRev ? Ipv : 0, meterIn, meterRev, Ppv: Vpv * Ipv, Vbat, Pc, Pac, Pdc, Ibat: (Pc - Pdc) / Vbat, charging };
 }
 const hoursAr = n => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : n <= 10 ? `${n} ساعات` : `${n} ساعة`;
 const mins = h => h >= 1 ? `${hoursAr(Math.floor(h))} و ${Math.round((h % 1) * 60)} دقيقة` : `${Math.max(1, Math.round(h * 60))} دقيقة`;
@@ -2000,7 +2204,7 @@ function renderRen(r, c) {
   if (!r) return;
   c = c || renCompute(r);
   $('sun-glow').setAttribute('opacity', (ren.G / 1000 * 0.35).toFixed(2));
-  setNeedle('SOL', c.Ipv);
+  setNeedle('SOL', r.m.SOL > 0.005 ? r.m.SOL : c.Ia);
   const f = $('bat-fill');
   f.setAttribute('width', (22 * ren.soc).toFixed(1));
   f.setAttribute('fill', ren.soc > 0.5 ? '#2bb85a' : ren.soc > 0.2 ? '#e2a400' : '#d0202f');
@@ -2142,11 +2346,17 @@ $('zoom').addEventListener('click', e => { if (e.target.id === 'zoom') closeZoom
 function zoomInfo(id, r) {
   if (id === 'W1' || id === 'W2') {
     const w = r.wm[id];
-    return [id + ' · Wattmeter', id === 'W1' ? 'الواطميتر يسار اللوحة' : 'الواطميتر يمين اللوحة', f1(w.P) + ' W',
-      `PF ${w.pf == null ? '—' : f2(Math.abs(w.pf))} · ${f1(w.V)} V · ${fmtA(w.I)} A`];
+    return [id + ' · Wattmeter', id === 'W1' ? 'الواطميتر يسار اللوحة' : 'الواطميتر يمين اللوحة', f1(w.P) + ' W', ''];
+  }
+  if (id === 'PF1' || id === 'PF2') {
+    return [id + ' · مقياس معامل القدرة', id === 'PF1' ? 'بجانب الواطميتر W1' : 'بجانب الواطميتر W2', 'cos φ = ' + pfText(r.wm[id]), ''];
   }
   if (id === 'K1') return ['K1 · K.W.H', 'عداد الطاقة', state.kwh.toFixed(4) + ' kWh', `P = ${f1(r.wm.K1.P)} W`];
-  if (id === 'SUP') return ['جهد المصدر', 'المقياس أعلى اللوحة: الجهد بين R و S', (state.on ? r.supply.toFixed(0) : '0') + ' V', ''];
+  if (id === 'SUP') {
+    const vals = supMode === 'LL' ? r.lineV : ['R', 'S', 'T'].map(p => state.on ? r.phV[p] : 0);
+    return ['فولتميتر المصدر KV3-72', supMode === 'LL' ? 'الجهد الخطي بين الأطوار (اضغط SELECT للجهد الطوري)' : 'الجهد الطوري مع المحايد (اضغط SELECT للجهد الخطي)',
+      vals.map(v => v.toFixed(0)).join(' / ') + ' V', SUP_LABELS[supMode].map(l => l.join('-')).join(' · ')];
+  }
   if (id.startsWith('IND-sy')) {
     const k = id.slice(6), side = k[0] === 'L' ? 'جهة الشبكة' : 'جهة المولد', hz = k.endsWith('Hz');
     const val = $('ind-' + id.slice(4)).textContent;
@@ -2157,10 +2367,11 @@ function zoomInfo(id, r) {
     return p === 'N' ? ['مؤشر التردد N', 'الشاشة الحمراء بجانب R S T', state.on ? '50.0 Hz' : '— Hz', '']
       : ['مؤشر الطور ' + p, 'جهد الطور ' + p + ' مع المحايد (Vph)', (state.on ? r.phV[p].toFixed(0) : '0') + ' V', ''];
   }
-  if (id === 'SyV1' || id === 'SyV2') return [id, id === 'SyV1' ? 'فولتميتر جهة الشبكة في لوحة التزامن' : 'فولتميتر جهة المولد في لوحة التزامن', fmtV(r.m[id]) + ' V', ''];
-  if (id === 'SOL') { const c = renCompute(r); return ['أميتر اللوح الشمسي', 'تيار اللوح الشمسي (DC)', c.Ipv.toFixed(2) + ' A', `الجهد ${c.Vpv.toFixed(1)} V · القدرة ${c.Ppv.toFixed(1)} W`]; }
+  if (id === 'SyV1' || id === 'SyV2') return [id, id === 'SyV1' ? 'لوحة التزامن: بين T الشبكة و S المولد' : 'فولتميتر التزامن: بين R الشبكة و R المولد (صفر عند تطابق الأطوار)', fmtV(r.m[id]) + ' V', ''];
+  if (id === 'SOL' && r.m.SOL > 0.005) return ['الأميتر ذو المؤشر', 'تيار متناوب (AC)', r.m.SOL.toFixed(2) + ' A', ''];
+  if (id === 'SOL') { const c = renCompute(r); return ['أميتر اللوح الشمسي', c.meterIn ? 'تيار اللوح الشمسي (DC)' : 'غير موصول على التوالي مع اللوح', c.Ia.toFixed(2) + ' A', `الجهد ${c.Vpv.toFixed(1)} V · القدرة ${c.Ppv.toFixed(1)} W`]; }
   const rl = READ_LIST.find(x => x[0] === id);
-  const kind = id[0] === 'A' ? 'أميتر' : id[0] === 'V' ? 'فولتميتر' : id === 'F1' ? 'مقياس التردد' : '';
+  const kind = id[0] === 'A' ? 'أميتر' : id[0] === 'V' ? 'فولتميتر' : '';
   return rl ? [id, (kind ? kind + ' · ' : '') + rl[1], rl[2](r), ''] : [id, '', '', ''];
 }
 function updateZoom() {
@@ -2168,7 +2379,7 @@ function updateZoom() {
   const [t, s, m, x] = zoomInfo(zoomId, last);
   $('zoom-title').textContent = t; $('zoom-sub').textContent = s;
   const z = $('zoom-read'); z.textContent = m;
-  if (x) { const sm = document.createElement('small'); sm.textContent = x; z.appendChild(sm); }
+  if (x) { const sm = document.createElement('small'); sm.textContent = x; if (/[؀-ۿ]/.test(x)) sm.dir = 'rtl'; z.appendChild(sm); }
 }
 
 function renderReadings(r) {
@@ -2295,7 +2506,7 @@ function drawPhasor(r) {
   const note = $('phasor-note'); note.textContent = '';
   const add = (t, b) => { note.appendChild(document.createTextNode(t)); if (b != null) { const e = document.createElement('b'); e.textContent = b; note.appendChild(e); } };
   add('In = Ir + Is + It (جمع اتجاهي) = ', cabs(In).toFixed(2) + ' A');
-  add(' · قراءة A4 = ', r.m.A4.toFixed(2) + ' A');
+  add(' · قراءة A6 = ', r.m.A6.toFixed(2) + ' A');
   add(cabs(In) < 0.03 ? '. المتجهات الثلاثة متساوية ومزاحة 120° فمجموعها صفر.' : '. التيارات غير متساوية فلا يُلغي بعضها بعضاً، والفرق يمر في خط التعادل.');
 }
 
@@ -2399,10 +2610,10 @@ $('save-btn').addEventListener('click', saveCircuit);
 $('save-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveCircuit(); } });
 
 /* ---------- check my wiring ---------- */
-const METER_TERMS = { V1: ['V1p', 'V1n'], V2: ['V2p', 'V2n'], V6: ['V6p', 'V6n'], F1: ['F1p', 'F1n'],
-  A1: ['A1p', 'A1n'], A2: ['A2p', 'A2n'], A3: ['A3p', 'A3n'], A4: ['A4p', 'A4n'], A5: ['A5p', 'A5n'], A6: ['A6p', 'A6n'], A7: ['A7p', 'A7n'], A8: ['A8p', 'A8n'],
-  W1: ['W1i', 'W1o', 'W1n'], W2: ['W2i', 'W2o', 'W2n'], K1: ['K1i', 'K1o', 'K1n'] };
-const tName = t => { const m = t.slice(0, -1), s = t.slice(-1); return m + ' ' + (/^(W|K)/.test(m) ? { i: 'IN', o: 'OUT', n: 'N' }[s] : { p: '+', n: '−' }[s]); };
+const METER_TERMS = { SOL: ['SOLp', 'SOLn'], V1: ['V1p', 'V1n'], V2: ['V2p', 'V2n'], V6: ['V6p', 'V6n'], A9: ['A9p', 'A9n'],
+  A1: ['A1p', 'A1n'], A2: ['A2p', 'A2n'], A3: ['A3p', 'A3n'], A6: ['A6p', 'A6n'], A7: ['A7p', 'A7n'], A8: ['A8p', 'A8n'],
+  W1: ['W1i', 'W1o', 'W1n'], W2: ['W2i', 'W2o', 'W2n'], K1: ['K1i', 'K1o', 'K1n'], PF1: ['PF1i', 'PF1o', 'PF1n'], PF2: ['PF2i', 'PF2o', 'PF2n'] };
+const tName = t => { const m = t.slice(0, -1), s = t.slice(-1); return m + ' ' + (/^(W|K|PF)/.test(m) ? { i: 'IN', o: 'OUT', n: 'N' }[s] : { p: '+', n: '−' }[s]); };
 function checkWiring() {
   const issues = []; badW = new Set();
   const deg = {}; state.wires.forEach(w => { deg[w.a] = (deg[w.a] || 0) + 1; deg[w.b] = (deg[w.b] || 0) + 1; });
@@ -2425,7 +2636,7 @@ function checkWiring() {
       issues.push(`${m}: أحد أطرافه غير موصول (${need.filter(t => !deg[t]).map(tName).join('، ')}).`); mark(ts);
     }
   });
-  [['W1', 'الواطميتر W1'], ['W2', 'الواطميتر W2'], ['K1', 'عداد K.W.H']].forEach(([m, name]) => {
+  [['W1', 'الواطميتر W1'], ['W2', 'الواطميتر W2'], ['K1', 'عداد K.W.H'], ['PF1', 'مقياس معامل القدرة PF1'], ['PF2', 'مقياس معامل القدرة PF2']].forEach(([m, name]) => {
     const w = r.wm[m];
     if (w.I > 0.05 && w.V < 50) { issues.push(`${name}: يمر تيار في ملفه التياري لكن طرف N غير موصول، فلا يقرأ القدرة.`); mark([m + 'n']); }
     else if (w.I > 0.05 && w.P < -1) { issues.push(`${name}: يقرأ قدرة سالبة. بدّل سلكي IN و OUT.`); mark([m + 'i', m + 'o']); }
@@ -2443,6 +2654,7 @@ function checkWiring() {
   {
     const rc = renCompute(r);
     if (rc.rev) { issues.push('اللوح الشمسي موصول بالشاحن بقطبية معكوسة. صل + مع + و − مع −.'); mark(['Sol_p', 'Sol_n']); }
+    if (rc.meterRev) { issues.push('أميتر اللوح الشمسي موصول بالعكس: التيار يدخل من طرفه −. بدّل سلكيه.'); mark(['SOLp', 'SOLn']); }
     if (r.inv.toGrid) { issues.push('مخرج العاكس (220v output) موصول بأطراف المصدر. العاكس مصدر مستقل ولا يُربط بالشبكة.'); mark(['Inv_L', 'Inv_N']); }
   }
   if (r.motor === 'hum') { issues.push('المحرك M موصول بطورين فقط، فلا يدور. صل أطرافه الثلاثة R و S و T.'); mark(['Mo_R', 'Mo_S', 'Mo_T']); }
@@ -2492,10 +2704,34 @@ function applyZoomStyle() {
 }
 const boardCol = document.querySelector('.board-col');
 const isFull = () => document.fullscreenElement === boardCol || boardCol.classList.contains('full');
+// in full screen the page's controls move into the bar above the board, and go back on exit
+const FS_GROUPS = [['.fs-exp', ['status', 'exp-select', 'log-add', 'exp-reset', 'exp-solve']],
+  ['.fs-wire', ['swatches', 'del-wire', 'undo-btn', 'clear-wires', 'ghost-wires', 'check-btn']],
+  ['.fs-view', [document.querySelector('.zoom-ctl')]]];
+const FS_ICONS = [['zoom-in', '+'], ['zoom-out', '−'], ['zoom-reset', '⟲']];   // compact zoom buttons in the bar
+function moveControls(full) {
+  if (full && !fsMoved) {
+    fsMoved = [];
+    FS_GROUPS.forEach(([sel, items]) => items.forEach(it => {
+      const node = typeof it === 'string' ? $(it) : it;
+      fsMoved.push({ node, parent: node.parentNode, next: node.nextSibling });
+      $('fs-bar').querySelector(sel).appendChild(node);
+    }));
+    $('log-add').hidden = $('log-card').hidden;
+    FS_ICONS.forEach(([id, ico]) => { const b = $(id); b.dataset.label = b.textContent; b.textContent = ico; b.classList.add('ico'); b.setAttribute('aria-label', b.title); });
+  } else if (!full && fsMoved) {
+    FS_ICONS.forEach(([id]) => { const b = $(id); b.textContent = b.dataset.label; b.classList.remove('ico'); b.removeAttribute('aria-label'); });
+    fsMoved.slice().reverse().forEach(({ node, parent, next }) => parent.insertBefore(node, next));
+    $('log-add').hidden = false;
+    fsMoved = null;
+  }
+  $('fs-bar').hidden = !full;
+}
 function syncFullUI() {
   const full = isFull();
+  moveControls(full);
   $('full-btn').setAttribute('aria-pressed', String(full));
-  $('full-btn').textContent = full ? '✕ خروج من كامل الشاشة' : '⛶ كامل الشاشة';
+  $('full-btn').textContent = full ? '✕ خروج' : '⛶ كامل الشاشة';
   $('full-btn').title = full ? 'الخروج من كامل الشاشة' : 'كامل الشاشة';
   wrapEl.classList.toggle('zoomed', zoomLevel > 1 && !full);
   document.body.style.overflow = boardCol.classList.contains('full') ? 'hidden' : '';
