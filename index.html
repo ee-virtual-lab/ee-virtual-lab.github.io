@@ -29,6 +29,10 @@ header svg.bg{position:absolute;inset:auto 0 0 auto;width:min(560px,90%);height:
 header .dept{margin:0 0 6px;font-weight:600;letter-spacing:.3px;opacity:.85}
 header h1{margin:0;font-size:clamp(1.9rem,4.5vw,2.8rem);line-height:1.2;text-wrap:balance}
 header p{margin:12px 0 0;max-width:60ch;opacity:.9}
+header .credit{display:inline-block;margin-top:14px;font-size:.92rem;font-weight:600;padding:4px 14px;border-radius:999px;background:rgba(255,255,255,.12);opacity:1}
+footer .credit{display:block;margin-top:4px;color:var(--ink);font-weight:600}
+footer .tel{color:var(--accent);text-decoration:none;font-family:var(--f-mono, monospace)}
+footer .tel:hover{text-decoration:underline}
 main{padding-block:32px 48px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;min-width:0}
@@ -75,6 +79,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;padd
     <p class="dept">قسم الهندسة الكهربائية</p>
     <h1>المختبرات الافتراضية</h1>
     <p>بوردات تفاعلية مطابقة لبوردات المختبر: اربط الدوائر، شغّل المصدر، اقرأ المقاييس، وسجّل نتائج تجارب الدليل بأمان ومن أي مكان.</p>
+    <p class="credit">فكرة وتطوير الطالب راني صلاح مرزينا</p>
   </div>
 </header>
 
@@ -148,7 +153,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;padd
 </main>
 
 <footer>
-  <div class="wrap">المختبرات الافتراضية · قسم الهندسة الكهربائية. تعمل على الحاسبة والموبايل، وتُحفظ قراءات كل طالب على جهازه.</div>
+  <div class="wrap">المختبرات الافتراضية · قسم الهندسة الكهربائية. تعمل على الحاسبة والموبايل، وتُحفظ قراءات كل طالب على جهازه.<span class="credit">فكرة وتطوير الطالب راني صلاح مرزينا</span><span class="credit">موبايل: <a class="tel" href="tel:+9647864266158" dir="ltr">07864266158</a></span></div>
 </footer>
 <script>if ("serviceWorker" in navigator) { addEventListener("load", () => navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {})); }</script>
 </body>

@@ -94,7 +94,7 @@ button:focus-visible,.sw:focus-visible,select:focus-visible{outline:3px solid va
 .board-col:fullscreen,.board-col.full{background:var(--bg);display:flex;flex-direction:column;gap:8px;padding:8px}
 .board-col.full{position:fixed;inset:0;z-index:25;padding-block:max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-bottom, 0px));padding-left:max(8px, env(safe-area-inset-left, 0px));padding-right:max(8px, env(safe-area-inset-right, 0px))}
 .board-col:fullscreen .board-wrap,.board-col.full .board-wrap{flex:1;min-height:0;max-height:none;overflow:auto}
-.board-col:fullscreen .legend,.board-col.full .legend{display:none}
+.board-col:fullscreen .legend,.board-col.full .legend,.board-col:fullscreen .credit,.board-col.full .credit{display:none}
 .board-col:fullscreen .zoom-ctl,.board-col.full .zoom-ctl{margin-bottom:0}
 #full-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 /* full-screen control bar: the page's own controls are moved here while the board fills the screen */
@@ -171,6 +171,10 @@ input[type=text]:focus-visible{outline:3px solid var(--accent);outline-offset:1p
 .guide-steps,.guide-notes{margin:0;padding-inline-start:22px;display:grid;gap:8px}
 .guide-steps li::marker{color:var(--accent);font-weight:700}
 .guide-foot{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line);padding-top:12px}
+.credit{margin:10px 2px 0;text-align:center;color:var(--muted);font-size:.9rem;font-weight:600}
+.credit .tel{color:var(--accent);text-decoration:none}
+.credit .tel:hover{text-decoration:underline}
+.guide-credit{margin:0;color:var(--ink);font-weight:600;font-size:.92rem}
 .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .side{display:grid;gap:14px;min-width:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:10px;min-width:0}
@@ -376,6 +380,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
         <p class="check-next" id="check-next"></p>
       </div>
       <p class="legend">للتكبير: أزرار «حجم اللوحة» فوق اللوحة، أو بإصبعين على الموبايل، أو Ctrl مع عجلة الماوس. بعد التكبير اسحب أي مكان فارغ في اللوحة بالماوس لتحريكها. المصدر: 380 V بين الأطوار و 220 V بين الطور والمحايد، 50 Hz. القاطع (أعلى اليسار) يفصل عند تيار أكبر من 10 A. اضغط على أي مقياس لعرضه مكبّراً بدون الأسلاك. السلكتر يزيد قيمة الحمل بالضغط، والزر الأيمن للماوس ينقصها. المفتاح الدوّار في لوحة التزامن يغلق ويفتح مفتاح الربط. المولد يُشغَّل من بطاقة «تحكم المولد» (في الوضع الحر وتجربة التزامن). الأزرار الحمراء R و S و T بجانب المولد تشغّل أو تفصل كل طور منه. المحرك M لا يدور إلا بعد رفع قاطعه الخاص بجانبه. قسم الطاقة المتجددة يُشغَّل من بطاقة «الطاقة المتجددة» في الوضع الحر.</p>
+      <p class="credit">فكرة وتطوير الطالب راني صلاح مرزينا<br>موبايل: <a class="tel" href="tel:+9647864266158" dir="ltr">07864266158</a></p>
     </section>
 
     <aside class="side">
@@ -538,6 +543,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
           </ul>
         </section>
         <p class="guide-foot">تكدر ترجع لهذا الدليل بأي وقت من زر «دليل الاستخدام» أعلى الصفحة. بالتوفيق.</p>
+        <p class="guide-credit">فكرة وتطوير الطالب راني صلاح مرزينا</p>
       </div>
     </div>
   </div>
