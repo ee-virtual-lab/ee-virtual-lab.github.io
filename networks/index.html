@@ -64,6 +64,8 @@ button:focus-visible,.sw:focus-visible,select:focus-visible{outline:3px solid va
 .app{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:14px;align-items:start}
 @media (max-width:1150px){.app{grid-template-columns:minmax(0,1fr)}}
 .board-col{position:relative;min-width:0}
+.fs-tip{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom, 0px));width:min(560px,calc(100% - 24px));display:flex;align-items:center;gap:10px;background:var(--surface);color:var(--ink);border:1px solid var(--accent);border-radius:12px;padding:8px 12px;font-size:.86rem;box-shadow:0 10px 28px rgba(0,0,0,.3)}
+.fs-tip span{flex:1;min-width:0}
 .board-wrap{overflow-x:auto;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
 .board-wrap svg{display:block;width:100%;min-width:0;height:auto;user-select:none;-webkit-user-select:none}
 .legend{color:var(--muted);font-size:.85rem;margin:8px 2px 0}
@@ -98,6 +100,18 @@ button:focus-visible,.sw:focus-visible,select:focus-visible{outline:3px solid va
 .board-col:fullscreen .zoom-ctl,.board-col.full .zoom-ctl{margin-bottom:0}
 #full-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 /* full-screen control bar: the page's own controls are moved here while the board fills the screen */
+.walk{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:8px;display:grid;gap:6px;background:var(--surface)}
+.walk-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.86rem}
+.walk-top b{color:var(--accent)}
+.walk-top span{color:var(--muted)}
+.walk-bar{flex:1;min-width:80px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.walk-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.walk p{margin:0;line-height:1.7;font-size:.92rem;min-height:3.4em}
+.walk p .wc{display:inline-block;width:.9em;height:.9em;border-radius:50%;vertical-align:-.1em;margin-inline-end:6px;border:1px solid rgba(0,0,0,.35)}
+.walk-ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.walk-ctl button,.walk-ctl select{padding:4px 10px;font-size:.84rem;width:auto}
+.board-col.full .walk,.board-col:fullscreen .walk{flex:none;margin:0;padding:6px 10px}
+.board-col.full .walk p,.board-col:fullscreen .walk p{min-height:0;font-size:.84rem}
 .fs-bar{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;flex:none}
 .fs-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 10px;min-width:0}
 .fs-group > .fs-tag{font-size:.72rem;font-weight:700;letter-spacing:.02em;color:var(--accent);padding-inline-end:6px;margin-inline-end:2px;border-inline-end:1px solid var(--line);align-self:stretch;display:flex;align-items:center}
@@ -123,6 +137,8 @@ button:focus-visible,.sw:focus-visible,select:focus-visible{outline:3px solid va
 .check-next{margin:0;padding:8px 10px;border-radius:8px;background:var(--chip);font-size:.92rem}
 .save-row{display:flex;gap:8px;flex-wrap:wrap}
 .save-row input{flex:1 1 160px}
+.saved-msg{display:block;color:var(--muted);font-size:.82rem;margin-top:6px;min-height:1em}
+.card .save-row + .save-row{margin-top:8px}
 input[type=text]{font-family:inherit;font-size:.95rem;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-width:0}
 input[type=text]:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 .saves{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -248,6 +264,10 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .discuss h3{margin:0;font-size:.95rem;color:var(--ink)}
 .discuss details{background:var(--surface);border-radius:6px;padding:6px 10px}
 .discuss summary{cursor:pointer;font-weight:600}
+#exp-discuss{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:10px 0}
+.discuss .dhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.discuss .dhead button{padding:4px 10px;font-size:.8rem}
+.discuss summary b{color:var(--accent)}
 .discuss details p{margin:6px 0 0}
 .help{margin:0;padding-inline-start:18px;color:var(--muted);font-size:.88rem;display:grid;gap:4px}
 
@@ -270,6 +290,21 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .wire-shadow{fill:none;stroke:rgba(0,0,0,.28);stroke-width:6;stroke-linecap:round}
 .wire-core{fill:none;stroke-width:3.6;stroke-linecap:round;transition:stroke-width .12s}
 .wire:hover .wire-core{stroke-width:5}
+.wire-stripe{fill:none;stroke-width:3.6;stroke-dasharray:7 7;stroke-linecap:butt;pointer-events:none;transition:stroke-width .12s}
+.wire:hover .wire-stripe{stroke-width:5}
+.wire.bad .wire-stripe{opacity:0}
+.sw2{width:auto;min-width:26px;border-radius:13px;padding:0 9px;font-family:inherit;font-size:.78rem;font-weight:600;line-height:1;color:var(--ink,inherit);background:var(--surface);display:inline-flex;align-items:center;gap:5px}
+.sw2 i{display:inline-block;width:15px;height:15px;border-radius:50%;border:1px solid rgba(0,0,0,.3)}
+.sw2[aria-pressed="true"]{outline:3px dashed var(--accent)}
+.fs-bar .sw2{width:auto;padding:0 7px}
+.wire-flow{fill:none;stroke:#fff;stroke-width:1.6;stroke-dasharray:6 5;stroke-linecap:round;opacity:0;pointer-events:none}
+.wire.c-yellow .wire-flow,.wire[class*="c-yellow"] .wire-flow{stroke:#1c1d21}
+#board.hl .wire{opacity:.15}
+#board.hl .wire.on{opacity:1}
+#board.hl .wire.on .wire-shadow{stroke:rgba(255,207,51,.75);stroke-width:9}
+#board.hl .wire.on .wire-flow{opacity:.95;animation:march .8s linear infinite}
+.hl-ring{fill:none;stroke:#ffcf33;stroke-width:3}
+@media (prefers-reduced-motion: reduce){#board.hl .wire.on .wire-flow{animation:none}}
 .wire-sel{fill:none;stroke:#fff;stroke-width:1.6;stroke-dasharray:6 5;stroke-linecap:round;animation:march .8s linear infinite}
 @keyframes march{to{stroke-dashoffset:-11}}
 .wire-hit{fill:none;stroke:transparent;stroke-width:15;pointer-events:stroke;cursor:pointer}
@@ -317,6 +352,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     </div>
     <div class="top-actions">
       <a class="home-link" href="../" style="text-decoration:none;font-weight:600;font-size:.9rem;padding:6px 14px;border-radius:8px;border:1px solid var(--line);color:var(--accent);background:var(--surface)">⌂ كل المختبرات</a>
+      <button id="theme-btn" class="ghost" type="button"></button>
       <button id="guide-btn" class="ghost">دليل الاستخدام</button>
       <span class="status" id="status" role="status">المصدر مطفأ</span>
     </div>
@@ -347,8 +383,20 @@ input[type=range]{width:100%;accent-color:var(--accent)}
         <button id="full-btn" title="كامل الشاشة">⛶ كامل الشاشة</button>
       </div>
       <p class="mobile-hint">لرؤية أوضح أدر الهاتف بالعرض، أو كبّر البورد بإصبعين أو بزر «+ تكبير» ثم اسحبه.</p>
+      <div class="fs-tip" id="fs-tip" hidden role="status"><span id="fs-tip-text"></span><button id="fs-tip-ok" class="ghost" type="button">حسناً</button></div>
       <div class="board-wrap" dir="ltr">
         <svg id="board" viewBox="118 160 1126 772" role="application" aria-label="لوحة مختبر أنظمة القدرة"></svg>
+      </div>
+      <div class="walk" id="walk" hidden role="region" aria-label="شرح الربط خطوة بخطوة">
+        <div class="walk-top"><b id="walk-sec"></b><span id="walk-count"></span><div class="walk-bar"><i id="walk-fill"></i></div></div>
+        <p id="walk-text" aria-live="polite"></p>
+        <div class="walk-ctl">
+          <button id="walk-prev" class="ghost" type="button">⏮ السابق</button>
+          <button id="walk-play" type="button"></button>
+          <button id="walk-next" class="ghost" type="button">التالي ⏭</button>
+          <select id="walk-speed" aria-label="سرعة العرض"><option value="4200">بطيء</option><option value="2600" selected>عادي</option><option value="1400">سريع</option></select>
+          <button id="walk-end" class="ghost" type="button">✕ إنهاء الشرح</button>
+        </div>
       </div>
       <div class="fault" id="fault" hidden role="alert">
         <strong>فصل القاطع</strong>
@@ -395,9 +443,11 @@ input[type=range]{width:100%;accent-color:var(--accent)}
         <div class="progress" id="exp-progress"></div>
         <ol class="steps" id="exp-steps"></ol>
         <div class="done" id="exp-done" hidden></div>
+        <div class="discuss" id="exp-discuss" hidden></div>
         <div class="row" id="exp-actions">
           <button id="exp-report">تقرير التجربة</button>
           <button id="exp-reset" class="ghost">إعادة التجربة</button>
+          <button id="exp-walk" class="ghost">▶ شرح الربط خطوة بخطوة</button>
           <button id="exp-solve" class="ghost">عرض الحل</button>
         </div>
       </section>
@@ -496,6 +546,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
           <button id="save-btn">حفظ الدائرة</button>
         </div>
         <ul class="saves" id="saves-list"></ul>
+        <div class="save-row"><button id="save-file" class="ghost" type="button">حفظ كملف</button><button id="open-file" class="ghost" type="button">فتح ملف</button><input id="file-in" type="file" accept=".json,application/json" hidden></div>
+        <small class="saved-msg" id="saved-msg" aria-live="polite"></small>
       </section>
 
       <section class="card">
@@ -533,7 +585,12 @@ input[type=range]{width:100%;accent-color:var(--accent)}
         <section>
           <h3>ملاحظات مهمة</h3>
           <ul class="guide-notes">
+            <li><b>تتبع الأسلاك:</b> مرّر الماوس على نقطة توصيل أو سلك (أو اضغط على السلك باللمس) فيضوي كل ما مربوط بنفس النقطة ويسري التيار على أسلاكه، وتخفت باقي الأسلاك.</li>
+            <li><b>حفظ الدائرة:</b> من «دوائري المحفوظة» احفظ ربطك بالمتصفح، أو «حفظ كملف» حتى تفتحه على أي جهاز بزر «فتح ملف».</li>
+            <li><b>النمط الليلي:</b> زر «☾ النمط الليلي» بأعلى الصفحة يبدّل بين الليلي والنهاري.</li>
+            <li><b>ألوان الأسلاك:</b> اختر اللون من «لون السلك» (أحمر، أسود، أزرق، أصفر، أخضر، وردي، برتقالي). للسلك بلونين: اختر اللون الأول، اضغط «لونين»، ثم اختر اللون الثاني فيصير السلك مخطّطاً بالاثنين. اضغط «لونين» مرة ثانية حتى ترجع للون واحد.</li>
             <li><b>ربط الأسلاك:</b> اسحب من نقطة توصيل لنقطة ثانية. حتى تحذف سلك، اضغط عليه ثم «حذف السلك المحدد»، وزر «تراجع» يرجّع آخر تغيير.</li>
+            <li><b>شرح الربط خطوة بخطوة:</b> زر «▶ شرح الربط خطوة بخطوة» بالتجربة يربط الحل سلكاً سلكاً، ومع كل سلك جملة تشرح من وين لوين وليش. يمشي وحده، وتكدر توقفه أو تتنقل بـ «السابق» و«التالي» وتغيّر السرعة. الأسلاك تبقى على البورد بعد الشرح.</li>
             <li><b>«افحص ربطي»:</b> يكشف الأخطاء قبل التشغيل، والأسلاك الغلط تومض بالأحمر.</li>
             <li><b>الربط الغلط:</b> إذا ربطت غلط القاطع يفصل ويوضح السبب. جرّب وتعلّم بدون خوف.</li>
             <li><b>الشاشات الصغيرة:</b> اضغط على أي مقياس حتى تشوفه مكبّر.</li>
@@ -595,8 +652,15 @@ const PREFIX = { res: 'R', ind: 'L', cap: 'C' };
 const LOADS = [];
 ['res', 'ind', 'cap'].forEach(t => ROWS[t].forEach((yc, i) => LOADS.push({ id: PREFIX[t] + (i + 1), type: t, phase: 'RST'[i], yc })));
 
-const COLORS = { red: '#d0202f', black: '#1c1d21', blue: '#1e66d0', yellow: '#e2b000', green: '#23905a' };
-const COLOR_NAMES = { red: 'أحمر', black: 'أسود', blue: 'أزرق', yellow: 'أصفر', green: 'أخضر' };
+const COLORS = { red: '#d0202f', black: '#1c1d21', blue: '#1e66d0', yellow: '#e2b000', green: '#23905a', purple: '#7b3fbf', pink: '#e8559a', orange: '#f07c12' };
+const COLOR_NAMES = { red: 'أحمر', black: 'أسود', blue: 'أزرق', yellow: 'أصفر', green: 'أخضر', purple: 'بنفسجي', pink: 'وردي', orange: 'برتقالي' };
+// a wire colour is one key ('red') or two keys for a two-colour (striped) wire ('green+yellow')
+const colKeys = c => String(c || '').split('+');
+const colOK = c => { const k = colKeys(c); return k.length <= 2 && k.every(x => COLORS[x]) && k[0] !== k[1]; };
+const colHex = c => COLORS[colKeys(c)[0]] || COLORS.red;
+const colHex2 = c => COLORS[colKeys(c)[1]] || null;
+const colName = c => colKeys(c).map(x => COLOR_NAMES[x] || x).join('/');
+const colBg = c => colHex2(c) ? `linear-gradient(135deg, ${colHex(c)} 50%, ${colHex2(c)} 50%)` : colHex(c);
 const TCOL = { red: ['#c8102e', '#7d0a1d'], black: ['#202226', '#000'], blue: ['#1f5fbf', '#0d3373'], green: ['#1e9e4a', '#0d5a28'] };
 
 /* ---------- state ---------- */
@@ -629,7 +693,7 @@ try {
       freeBoard = { wires: fb.wires.filter(w => w && w.a && w.b), steps: fb.steps || {} };
       state.wires = JSON.parse(JSON.stringify(freeBoard.wires)); Object.assign(state.steps, freeBoard.steps);
     }
-    if (s.color && COLORS[s.color]) state.color = s.color;
+    if (s.color && colOK(s.color)) state.color = s.color;
     // always open on free mode; the student picks the experiment
     if (s.logs && typeof s.logs === 'object') state.logs = s.logs;
     if (typeof s.kwh === 'number') state.kwh = s.kwh;
@@ -661,7 +725,7 @@ const plate = el('pattern', { id: 'plate', width: 2, height: 2, patternUnits: 'u
 el('rect', { width: 1, height: 1, fill: 'rgba(0,0,0,.09)' }, plate);
 
 // layers: board → wires → terminals → wire being drawn
-const gStatic = el('g'), gWires = el('g'), gTerms = el('g'), gTemp = el('g', { 'pointer-events': 'none' });
+const gStatic = el('g'), gWires = el('g'), gTerms = el('g'), gTemp = el('g', { 'pointer-events': 'none' }), gHL = el('g', { 'pointer-events': 'none' });
 let G = gStatic;
 // each meter lives in its own group so a click can show it enlarged, without the wires
 function grp(id, fn) {
@@ -1801,14 +1865,34 @@ if (!EXPS[state.exp]) state.exp = 'free';
 expSelect.value = state.exp;
 
 const sw = $('swatches');
+// the "لونين" button: after it, the next colour pressed becomes the second colour (stripes) of the current colour
+const swTwo = document.createElement('button');
 Object.keys(COLORS).forEach(c => {
   const b = document.createElement('button');
-  b.className = 'sw'; b.style.background = COLORS[c]; b.setAttribute('role', 'radio');
+  b.className = 'sw'; b.type = 'button'; b.style.background = COLORS[c]; b.setAttribute('role', 'radio');
   b.setAttribute('aria-label', COLOR_NAMES[c]); b.title = COLOR_NAMES[c]; b.dataset.c = c;
-  b.addEventListener('click', () => { state.color = c; renderSwatches(); save(); });
+  b.addEventListener('click', () => {
+    const base = colKeys(state.color)[0];
+    if (swTwo.getAttribute('aria-pressed') === 'true') { swTwo.setAttribute('aria-pressed', 'false'); state.color = c === base ? c : base + '+' + c; }
+    else state.color = c;
+    renderSwatches(); save();
+  });
   sw.appendChild(b);
 });
-function renderSwatches() { sw.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-checked', String(b.dataset.c === state.color))); }
+swTwo.className = 'sw sw2'; swTwo.type = 'button'; swTwo.setAttribute('aria-pressed', 'false');
+swTwo.title = 'سلك بلونين: اختر اللون الأول، اضغط «لونين»، ثم اختر اللون الثاني';
+swTwo.addEventListener('click', () => {
+  if (colKeys(state.color)[1]) { state.color = colKeys(state.color)[0]; swTwo.setAttribute('aria-pressed', 'false'); renderSwatches(); save(); return; }   // on a two-colour wire it goes back to one colour
+  swTwo.setAttribute('aria-pressed', String(swTwo.getAttribute('aria-pressed') !== 'true'));
+});
+sw.appendChild(swTwo);
+function renderSwatches() {
+  const k = colKeys(state.color);
+  sw.querySelectorAll('.sw[data-c]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.c === k[0])));
+  swTwo.textContent = ''; const dot = document.createElement('i'); dot.style.background = colBg(state.color);
+  swTwo.append(dot, k[1] ? colName(state.color) : 'لونين');
+  swTwo.setAttribute('aria-label', k[1] ? 'سلك بلونين: ' + colName(state.color) : 'سلك بلونين');
+}
 
 /* ---------- interaction ---------- */
 let last = null, drag = null, pending = null;
@@ -1819,15 +1903,17 @@ function wirePath(x1, y1, x2, y2) {
   return `M${x1} ${y1} Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + sag} ${x2} ${y2}`;
 }
 function drawTemp(pt) {
+  if (!pt) refreshHL();
   gTemp.textContent = '';
   gTerms.querySelectorAll('.term.src').forEach(t => t.classList.remove('src'));
   const src = drag ? drag.from : pending;
   if (!src) return;
   const t = TERMS[src];
   const tg = gTerms.querySelector(`[data-tid="${src}"]`); if (tg) tg.classList.add('src');
-  if (pt) el('path', { d: wirePath(t.x, t.y, pt.x, pt.y), class: 'temp', stroke: COLORS[state.color] }, gTemp);
+  if (pt) el('path', { d: wirePath(t.x, t.y, pt.x, pt.y), class: 'temp', stroke: colHex(state.color) }, gTemp);
 }
 function addWire(a, b) {
+  if (WALK.on) walkStop();
   if (a === b) return;
   if (state.wires.some(w => (w.a === a && w.b === b) || (w.a === b && w.b === a))) return;
   pushUndo();
@@ -1836,7 +1922,7 @@ function addWire(a, b) {
   update();
 }
 function selectWire(i) { state.sel = i; renderWires(); $('del-wire').disabled = i == null; }
-function deleteSelected() { if (state.sel == null) return; pushUndo(); state.wires.splice(state.sel, 1); state.sel = null; update(); }
+function deleteSelected() { if (state.sel == null) return; if (WALK.on) walkStop(); pushUndo(); state.wires.splice(state.sel, 1); state.sel = null; update(); }
 
 gTerms.addEventListener('pointerdown', e => {
   const g = e.target.closest('[data-tid]'); if (!g) return;
@@ -1875,7 +1961,7 @@ window.addEventListener('keydown', e => {
   if ((e.key === 'Delete' || e.key === 'Backspace') && state.sel != null && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); deleteSelected(); }
 });
 $('del-wire').addEventListener('click', deleteSelected);
-$('clear-wires').addEventListener('click', () => { if (state.wires.length) pushUndo(); state.wires = []; state.sel = null; update(); });
+$('clear-wires').addEventListener('click', () => { walkStop(); if (state.wires.length) pushUndo(); state.wires = []; state.sel = null; update(); });
 $('ghost-wires').addEventListener('click', e => {
   const on = svg.classList.toggle('ghost');
   e.currentTarget.setAttribute('aria-pressed', String(on));
@@ -1911,6 +1997,92 @@ function turnKnob(id, d) { pushUndo(); state.steps[id] = (state.steps[id] + d + 
 $('fault-ok').addEventListener('click', () => { $('fault').hidden = true; });
 
 // choosing an experiment draws its circuit on the board (breaker off, nothing recorded)
+/* ===== «شرح الربط خطوة بخطوة»: the solution circuit laid wire by wire, each wire explained ===== */
+const WALK = { on: false, i: -1, steps: [], timer: null, playing: false };
+const wbidi = t => t.replace(/\d+-\d+|[A-Za-z0-9][A-Za-z0-9_′]*(?: [A-Za-z0-9][A-Za-z0-9′]*)*/g, m => '⁦' + m + '⁩');
+function wName(id) {
+  let m;
+  if (/^[RST]$/.test(id)) return 'الطور ' + id + ' من المصدر';
+  if (id === 'N') return 'خط التعادل N';
+  if ((m = /^A(\d)([pn])$/.exec(id))) return (m[2] === 'p' ? 'دخل' : 'خرج') + ' الأميتر A' + m[1];
+  if ((m = /^SOL([pn])$/.exec(id))) return 'الأميتر ذو المؤشر (' + (m[1] === 'p' ? '+' : '−') + ')';
+  if ((m = /^(PF\d)([ion])$/.exec(id))) return { i: 'دخل IN', o: 'خرج OUT', n: 'طرف N' }[m[2]] + ' لمقياس معامل القدرة ' + m[1];
+  if ((m = /^(W\d)([ion])$/.exec(id))) return { i: 'دخل', o: 'خرج', n: 'طرف N' }[m[2]] + ' الواطميتر ' + m[1];
+  if ((m = /^K1([ion])$/.exec(id))) return { i: 'دخل', o: 'خرج', n: 'طرف N' }[m[1]] + ' عداد الطاقة K1';
+  if ((m = /^(V\d)([pn])$/.exec(id))) return 'الفولتميتر ' + m[1] + ' (' + (m[2] === 'p' ? '+' : '−') + ')';
+  if ((m = /^([RLC])(\d)([ab])$/.exec(id))) return { R: 'المقاومة', L: 'الملف (المحاثة)', C: 'المتسعة' }[m[1]] + ' ' + m[1] + m[2] + (m[3] === 'a' ? ' (الطرف الأول)' : ' (الطرف الثاني)');
+  if ((m = /^Mo_([RST])$/.exec(id))) return 'طرف ' + m[1] + ' للمحرك M';
+  if ((m = /^Gen_([RST])$/.exec(id))) return 'طرف ' + m[1] + ' للمولد G';
+  if ((m = /^SyL_([RST])$/.exec(id))) return 'جهة الشبكة ' + m[1] + ' في لوحة التزامن';
+  if ((m = /^SyG_([RST])$/.exec(id))) return 'جهة المولد ' + m[1] + ' في لوحة التزامن';
+  if (id === 'SyN1') return 'N لوحة التزامن';
+  return id;
+}
+function wWhy(a, b) {
+  const t = [a, b], has = re => t.some(x => re.test(x)), both = re => t.every(x => re.test(x));
+  if (both(/^[RLC]\db$/)) return 'نربط نهايات الأحمال ببعضها: هذه نقطة النجمة.';
+  if (has(/^SOL[pn]$/) && has(/^N$|^[RLC]\db$/)) return 'الأميتر ذو المؤشر بين نقطة النجمة و N يقيس تيار خط التعادل In.';
+  if (has(/^A\d[pn]$|^SOL[pn]$/)) return 'الأميتر يدخل على التوالي في المسار، فيمر فيه التيار ويقيسه.';
+  if (has(/^PF\dn$|^W\dn$|^K1n$/)) return 'طرف الجهد للمقياس: يقارن جهد الطور مع التيار المار فيه.';
+  if (has(/^PF\d[io]$/)) return 'ملف التيار لمقياس معامل القدرة يدخل على التوالي مع الحمل.';
+  if (has(/^W\d[io]$/)) return 'ملف التيار للواطميتر يدخل على التوالي مع الحمل.';
+  if (has(/^K1[io]$/)) return 'عداد الطاقة على التوالي مع الحمل فيسجل الطاقة المستهلكة.';
+  if (has(/^V\d[pn]$/)) return 'الفولتميتر يُربط على التوازي (بين نقطتين) فيقيس الجهد بينهما.';
+  if (has(/^R\db$/) && has(/^[LC]\da$/)) return 'الحمل على التوالي: المقاومة ثم ' + (has(/^L/) ? 'الملف.' : 'المتسعة.');
+  if (has(/^Mo_/)) return 'يغذي المحرك من هذا الطور.';
+  if (has(/^Sy[LG]_|^SyN1$/)) return 'يوصل ' + (has(/^Gen_|^SyG_/) ? 'المولد' : 'الشبكة') + ' إلى لوحة التزامن.';
+  if (has(/^[RLC]\da$/)) return 'يغذي الحمل من هذا المسار.';
+  if (has(/^N$/)) return 'الرجوع إلى خط التعادل N.';
+  return '';
+}
+const WALK_SEC = { red: 'مسار الطور R (الأسلاك الحمراء)', yellow: 'مسار الطور S (الأسلاك الصفراء)', blue: 'مسار الطور T (الأسلاك الزرقاء)', black: 'نقطة النجمة وخط التعادل N (الأسلاك السوداء)', green: 'الأسلاك الخضراء' };
+function walkBuild(ex) {
+  const stages = Array.isArray(ex.solution) ? ex.solution : [ex.solution], full = [...stages].reverse().find(st => st.wires);
+  const steps = [{ intro: 'نربط الدائرة كما في الشكل، سلكاً سلكاً. كل لون يمثل مساراً: الأحمر للطور R، والأصفر لـ S، والأزرق لـ T، والأسود لنقطة النجمة وخط التعادل N.', sec: 'البداية' }];
+  let last = null;
+  (full ? full.wires : []).forEach(w => {
+    if (w[2] !== last) { last = w[2]; steps.push({ intro: 'الآن ' + (WALK_SEC[w[2]] || 'الأسلاك') + '.', sec: WALK_SEC[w[2]] || 'الأسلاك' }); }
+    steps.push({ w, sec: WALK_SEC[w[2]] || 'الأسلاك' });
+  });
+  steps.push({ end: true, sec: 'اكتمل الربط' });
+  return steps;
+}
+function walkApply() {
+  const ex = EXPS[state.exp], st = WALK.steps, i = WALK.i, cur = st[i];
+  state.wires = st.slice(0, i + 1).filter(x => x.w).map(x => ({ a: x.w[0], b: x.w[1], c: x.w[2] }));
+  state.sel = cur.w ? state.wires.length - 1 : null;
+  update();
+  const nW = st.filter(x => x.w).length, done = state.wires.length;
+  $('walk-sec').textContent = cur.sec; $('walk-count').textContent = 'سلك ' + done + ' من ' + nW;
+  $('walk-fill').style.width = (100 * (i + 1) / st.length).toFixed(1) + '%';
+  const t = $('walk-text'); t.textContent = '';
+  if (cur.end) t.textContent = wbidi('اكتمل الربط والأسلاك باقية على اللوحة: شغّل المصدر وأكمل خطوات التجربة. ' + (ex.done || ''));
+  else if (cur.intro) t.textContent = wbidi(cur.intro);
+  else {
+    const [a, b, c] = cur.w, dot = document.createElement('span'); dot.className = 'wc'; dot.style.background = colBg(c);
+    const b1 = document.createElement('b'); b1.textContent = wbidi('سلك ' + colName(c) + ': من ' + wName(a) + ' إلى ' + wName(b));
+    t.append(dot, b1); const why = wWhy(a, b); if (why) t.append(document.createElement('br'), wbidi(why));
+  }
+  $('walk-prev').disabled = i <= 0; $('walk-next').disabled = i >= st.length - 1;
+  if (i >= st.length - 1) walkPause();
+  walkPlayLabel();
+}
+function walkPlayLabel() { $('walk-play').textContent = WALK.playing ? '⏸ إيقاف' : WALK.i >= WALK.steps.length - 1 ? '↺ من البداية' : '▶ تشغيل'; }
+function walkPause() { WALK.playing = false; clearTimeout(WALK.timer); WALK.timer = null; if (WALK.on) walkPlayLabel(); }
+function walkTick() { clearTimeout(WALK.timer); if (!WALK.playing) return; WALK.timer = setTimeout(() => { if (!WALK.on || !WALK.playing) return; if (WALK.i < WALK.steps.length - 1) { WALK.i++; walkApply(); walkTick(); } else walkPause(); }, +$('walk-speed').value * (WALK.steps[WALK.i] && !WALK.steps[WALK.i].w ? 1.6 : 1)); }
+function walkPlay() { if (WALK.i >= WALK.steps.length - 1) { WALK.i = 0; walkApply(); } WALK.playing = true; walkPlayLabel(); walkTick(); }
+function walkStart() {
+  const ex = EXPS[state.exp]; if (!ex || !ex.solution) return;
+  E10.running = false;
+  if (state.wires.length) pushUndo();
+  const stages = Array.isArray(ex.solution) ? ex.solution : [ex.solution];
+  LOADS.forEach(L => state.steps[L.id] = 0); Object.assign(state.steps, stages[0].steps || {});
+  state.on = false; state.tripped = false; state.syncClosed = false; gen.locked = false; gen.running = false; gen.msg = ''; gen.ph = { R: true, S: true, T: true }; state.motorOn = false; $('fault').hidden = true;
+  WALK.on = true; WALK.steps = walkBuild(ex); WALK.i = 0; $('walk').hidden = false;
+  walkApply(); walkPlay();
+  if (!isFull()) $('walk').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function walkStop() { if (!WALK.on) return; walkPause(); WALK.on = false; state.sel = null; $('walk').hidden = true; update(); }
 function loadExpCircuit() {
   const ex = EXPS[state.exp]; if (!ex || !ex.solution) return;
   const stages = Array.isArray(ex.solution) ? ex.solution : [ex.solution];
@@ -1935,12 +2107,12 @@ function loadFreeBoard() {
   $('fault').hidden = true;
   update();
 }
-expSelect.addEventListener('change', () => {
+expSelect.addEventListener('change', () => { walkStop();
   E10.running = false;
   if (state.exp === 'free') freeBoard = { wires: JSON.parse(JSON.stringify(state.wires)), steps: { ...state.steps } };
   state.exp = expSelect.value;
   if (state.exp === 'free') loadFreeBoard(); else loadExpCircuit(); renderLog(); renderExp(); checkExp(); drawPhasor(last); renderClock(); drawCurve(); renderGen(last); renderRen(last); save(); });
-$('exp-reset').addEventListener('click', () => {
+$('exp-reset').addEventListener('click', () => { walkStop();
   pushUndo();
   progress[state.exp] = []; state.logs[state.exp] = []; if (state.exp === 'e10') e10Reset(); renderLog(); renderClock(); drawCurve();
   state.wires = []; state.sel = null; state.on = false; state.tripped = false; state.syncClosed = false; $('fault').hidden = true;
@@ -1949,7 +2121,7 @@ $('exp-reset').addEventListener('click', () => {
   update();
   loadExpCircuit();   // start again from the experiment's circuit, breaker off
 });
-$('exp-solve').addEventListener('click', () => {
+$('exp-solve').addEventListener('click', () => { walkStop();
   pushUndo();
   const ex = EXPS[state.exp]; if (!ex.solution) return;
   progress[state.exp] = [];
@@ -2070,16 +2242,42 @@ function renderWires() {
   state.wires.forEach((w, i) => {
     const a = TERMS[w.a], b = TERMS[w.b]; if (!a || !b) return;
     const d = wirePath(a.x, a.y, b.x, b.y);
-    const g = el('g', { class: 'wire' + (badW.has(i) ? ' bad' : ''), 'data-wi': i }, gWires);
+    const g = el('g', { class: 'wire c-' + String(w.c || 'red').replace('+', '_') + (badW.has(i) ? ' bad' : ''), 'data-wi': i }, gWires);
     el('path', { d, class: 'wire-shadow' }, g);
-    el('path', { d, class: 'wire-core', stroke: COLORS[w.c] || COLORS.red }, g);
+    el('path', { d, class: 'wire-core', stroke: colHex(w.c) }, g);
+    if (colHex2(w.c)) el('path', { d, class: 'wire-stripe', stroke: colHex2(w.c) }, g);
     if (state.sel === i) el('path', { d, class: 'wire-sel' }, g);
-    el('circle', { cx: a.x, cy: a.y, r: 8.6, fill: COLORS[w.c], class: 'plug' }, g);
-    el('circle', { cx: b.x, cy: b.y, r: 8.6, fill: COLORS[w.c], class: 'plug' }, g);
+    el('path', { d, class: 'wire-flow' }, g);
+    el('circle', { cx: a.x, cy: a.y, r: 8.6, fill: colHex(w.c), class: 'plug' }, g);
+    el('circle', { cx: b.x, cy: b.y, r: 8.6, fill: colHex(w.c), class: 'plug' }, g);
     el('path', { d, class: 'wire-hit' }, g);
   });
   $('del-wire').disabled = state.sel == null;
+  refreshHL();
 }
+// trace a net: hovering a terminal or a wire lights everything joined to it and runs the current along those wires;
+// on touch the selected wire (or the terminal a new wire starts from) does the same
+function wireGroups() {
+  const parent = {}, find = a => { if (!(a in parent)) parent[a] = a; while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+  const join = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[ra] = rb; };
+  LINKS.forEach(([a, b]) => join(a, b)); state.wires.forEach(w => join(w.a, w.b));
+  return find;
+}
+let hover = null;
+function refreshHL() {
+  gHL.textContent = ''; gWires.querySelectorAll('.wire.on').forEach(g => g.classList.remove('on'));
+  const src = hover || (state.sel != null && state.wires[state.sel] ? { w: state.sel } : null) || (pending ? { t: pending } : null) || (drag ? { t: drag.from } : null);
+  const tid = src && (src.t || (state.wires[src.w] || {}).a), find = wireGroups();
+  if (!tid || !state.wires.some(w => find(w.a) === find(tid))) { svg.classList.remove('hl'); return; }
+  const r = find(tid), ends = new Set();
+  gWires.querySelectorAll('[data-wi]').forEach(g => { const w = state.wires[+g.dataset.wi]; if (w && find(w.a) === r) { g.classList.add('on'); ends.add(w.a); ends.add(w.b); } });
+  ends.forEach(id => { const t = TERMS[id]; if (t) el('circle', { cx: t.x, cy: t.y, r: 11, class: 'hl-ring' }, gHL); });
+  svg.classList.add('hl');
+}
+const setHover = h => { const k = JSON.stringify(h); if (k === JSON.stringify(hover)) return; hover = h; refreshHL(); };
+gTerms.addEventListener('pointerover', e => { if (e.pointerType === 'touch' || e.pointerType === 'pen') return; const g = e.target.closest('[data-tid]'); if (g) setHover({ t: g.dataset.tid }); });
+gWires.addEventListener('pointerover', e => { if (e.pointerType === 'touch' || e.pointerType === 'pen') return; const g = e.target.closest('[data-wi]'); if (g) setHover({ w: +g.dataset.wi }); });
+[gTerms, gWires].forEach(G_ => G_.addEventListener('pointerout', e => { if (e.pointerType === 'touch' || e.pointerType === 'pen') return; const to = e.relatedTarget; if (!to || !to.closest || !(to.closest('[data-tid]') || to.closest('[data-wi]'))) setHover(null); }));
 const fmtA = v => v > BREAKER ? 'OL' : (v < 0.005 ? '0.00' : v.toFixed(2));
 const fmtV = v => v < 0.05 ? '0.0' : v < 100 ? v.toFixed(1) : v.toFixed(0);
 const setLamp = (id, b) => { const l = $('lamp-' + id); if (l) l.setAttribute('opacity', Math.max(0, Math.min(1, b)).toFixed(2)); };
@@ -2637,6 +2835,24 @@ $('circ-box').addEventListener('click', openCirc);
 $('circ-close').addEventListener('click', closeCirc);
 $('circ-zoom').addEventListener('click', e => { if (e.target === $('circ-zoom')) closeCirc(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('circ-zoom').hidden) closeCirc(); });
+function renderDiscuss(ex) {
+  const d = $('exp-discuss');
+  if (d.dataset.k === state.exp) return; d.dataset.k = state.exp; d.textContent = '';
+  if (!ex || !ex.discuss || !ex.discuss.length) { d.hidden = true; return; }
+  d.hidden = false;
+  const hd = document.createElement('div'); hd.className = 'dhead';
+  const h = document.createElement('h3'); h.textContent = 'حل أسئلة المناقشة';
+  const b = document.createElement('button'); b.className = 'ghost'; b.type = 'button';
+  hd.append(h, b); d.appendChild(hd);
+  const dets = ex.discuss.map((q, i) => {
+    const det = document.createElement('details'), sm = document.createElement('summary'), num = document.createElement('b');
+    num.textContent = `س${i + 1}: `; sm.append(num, q.q);
+    const pp = document.createElement('p'); pp.textContent = q.a; det.append(sm, pp); d.appendChild(det); return det;
+  });
+  const sync = () => { b.textContent = dets.every(x => x.open) ? 'أغلق كل الإجابات' : 'افتح كل الإجابات'; };
+  dets.forEach(x => x.addEventListener('toggle', sync)); sync();
+  b.addEventListener('click', () => { const open = !dets.every(x => x.open); dets.forEach(x => x.open = open); sync(); });
+}
 function renderExp() {
   const ex = EXPS[state.exp];
   const done = progress[state.exp] || [];
@@ -2656,19 +2872,9 @@ function renderExp() {
     box.hidden = false; box.textContent = '';
     const s = document.createElement('strong'); s.textContent = 'أحسنت، اكتملت التجربة'; box.appendChild(s);
     box.appendChild(document.createTextNode(ex.done));
-    if (ex.discuss) {
-      const d = document.createElement('div'); d.className = 'discuss';
-      const h = document.createElement('h3'); h.textContent = 'المناقشة'; d.appendChild(h);
-      ex.discuss.forEach(q => {
-        const det = document.createElement('details');
-        const sm = document.createElement('summary'); sm.textContent = q.q; det.appendChild(sm);
-        const p = document.createElement('p'); p.textContent = q.a; det.appendChild(p);
-        d.appendChild(det);
-      });
-      box.appendChild(d);
-    }
   } else box.hidden = true;
-  $('exp-actions').hidden = !ex.steps.length;
+  $('exp-actions').hidden = !ex.steps.length; $('exp-walk').hidden = !ex.solution;
+  renderDiscuss(ex);
 }
 function checkExp() {
   const ex = EXPS[state.exp];
@@ -2805,7 +3011,7 @@ function pushUndo() {
   if (undoStack.length > 60) undoStack.shift();
   badW = new Set(); $('undo-btn').disabled = false;
 }
-function undo() {
+function undo() { if (WALK.on) walkStop();
   const s = undoStack.pop(); if (!s) return;
   const o = JSON.parse(s);
   state.wires = o.wires; Object.assign(state.steps, o.steps); state.sel = null; badW = new Set();
@@ -2848,6 +3054,35 @@ function saveCircuit() {
   persistSaves(); renderSaves(); inp.value = ''; inp.placeholder = 'تم الحفظ: ' + name;
 }
 $('save-btn').addEventListener('click', saveCircuit);
+// a circuit as a file: open it on any device (the file holds the wires and the load selectors)
+const savedMsg = t => { $('saved-msg').textContent = t; };
+let DL = null;   // inside the Claude artifact viewer files are handed over by its downloads service
+try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { DL = d; }, () => {}); } catch (e) {}
+$('save-file').addEventListener('click', () => {
+  if (!state.wires.length) { savedMsg('ماكو أسلاك على البورد حتى تنحفظ.'); return; }
+  const name = $('save-name').value.trim() || 'ربط البورد';
+  const text = JSON.stringify({ app: 'epsl', v: 1, name, t: Date.now(), wires: state.wires.map(w => ({ a: w.a, b: w.b, c: w.c })), steps: { ...state.steps } }, null, 1);
+  const fname = name.replace(/[\/:*?"<>|]+/g, '-') + '.json';
+  const ok = () => savedMsg('انحفظ الملف «' + fname + '». تكدر تفتحه على أي جهاز بزر «فتح ملف».');
+  if (DL) { DL.save({ filename: fname, data: text }).then(ok, () => savedMsg('ما انحفظ الملف.')); return; }
+  const blob = new Blob([text], { type: 'application/json' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); ok();
+});
+$('open-file').addEventListener('click', () => $('file-in').click());
+$('file-in').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let c = null; try { c = JSON.parse(rd.result); } catch (err) {}
+    if (!c || !Array.isArray(c.wires)) { savedMsg('الملف ليس دائرة محفوظة من هذا البورد.'); return; }
+    if (state.wires.length) pushUndo();
+    state.wires = c.wires.filter(w => w && TERMS[w.a] && TERMS[w.b] && w.a !== w.b).map(w => ({ a: w.a, b: w.b, c: colOK(w.c) ? w.c : 'red' }));
+    for (const k in c.steps || {}) if (k in state.steps && isFinite(c.steps[k])) state.steps[k] = +c.steps[k];
+    state.sel = null; update();
+    savedMsg('فُتح «' + (c.name || f.name.replace(/\.json$/i, '')) + '» (' + state.wires.length + ' سلك).');
+  };
+  rd.readAsText(f);
+});
 $('save-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveCircuit(); } });
 
 /* ---------- check my wiring ---------- */
@@ -2946,8 +3181,14 @@ function applyZoomStyle() {
 }
 const boardCol = document.querySelector('.board-col');
 const isFull = () => document.fullscreenElement === boardCol || boardCol.classList.contains('full');
+$('exp-walk').addEventListener('click', walkStart);
+$('walk-play').addEventListener('click', () => WALK.playing ? walkPause() : walkPlay());
+$('walk-next').addEventListener('click', () => { if (WALK.i < WALK.steps.length - 1) { WALK.i++; walkApply(); walkTick(); } });
+$('walk-prev').addEventListener('click', () => { if (WALK.i > 0) { WALK.i--; walkApply(); walkTick(); } });
+$('walk-speed').addEventListener('change', walkTick);
+$('walk-end').addEventListener('click', walkStop);
 // in full screen the page's controls move into the bar above the board, and go back on exit
-const FS_GROUPS = [['.fs-exp', ['status', 'exp-select', 'log-add', 'exp-reset', 'exp-solve']],
+const FS_GROUPS = [['.fs-exp', ['status', 'exp-select', 'log-add', 'exp-reset', 'exp-walk', 'exp-solve']],
   ['.fs-wire', ['swatches', 'del-wire', 'undo-btn', 'clear-wires', 'ghost-wires', 'check-btn']],
   ['.fs-view', [document.querySelector('.zoom-ctl')]]];
 const FS_ICONS = [['zoom-in', '+'], ['zoom-out', '−'], ['zoom-reset', '⟲']];   // compact zoom buttons in the bar
@@ -2980,11 +3221,26 @@ function syncFullUI() {
   applyZoomStyle();
   syncPanCursor();
 }
+// phones: in portrait ask to rotate; iPhone Safari has no full screen for pages, so explain «إضافة إلى الشاشة الرئيسية»
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+let tipTimer = null;
+function fullTips() {
+  const tips = [];
+  if (matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth) tips.push('أدر الهاتف بالعرض حتى يكبر البورد ويملأ الشاشة.');
+  if (isIOS && !isInstalled()) tips.push('سفاري في الآيفون لا يسمح بإخفاء شريطه للمواقع. للشاشة الكاملة: زر المشاركة ⬆︎ ثم «إضافة إلى الشاشة الرئيسية»، وافتح المختبر من أيقونته.');
+  $('fs-tip-text').textContent = tips.join(' ');
+  $('fs-tip').hidden = !tips.length;
+  clearTimeout(tipTimer); if (tips.length) tipTimer = setTimeout(() => { $('fs-tip').hidden = true; }, 9000);
+}
+$('fs-tip-ok').addEventListener('click', () => { $('fs-tip').hidden = true; });
+addEventListener('resize', () => { if (!$('fs-tip').hidden && innerWidth > innerHeight && !(isIOS && !isInstalled())) $('fs-tip').hidden = true; });
 function toggleFull() {
   if (isFull()) {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    boardCol.classList.remove('full'); syncFullUI(); return;
+    boardCol.classList.remove('full'); $('fs-tip').hidden = true; syncFullUI(); return;
   }
+  fullTips();
   const fallback = () => { boardCol.classList.add('full'); syncFullUI(); };
   try {
     const p = boardCol.requestFullscreen ? boardCol.requestFullscreen() : null;
@@ -3113,6 +3369,14 @@ function closeGuide() {
   if (guideReturn && guideReturn.focus) guideReturn.focus();
 }
 $('guide-btn').addEventListener('click', openGuide);
+// day / night: follows the device until the user picks one, then remembers it
+const THEME_KEY = 'epsl-theme';
+function isDark() { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
+function themeLabel() { const d = isDark(); $('theme-btn').textContent = d ? '☀ النمط النهاري' : '☾ النمط الليلي'; $('theme-btn').setAttribute('aria-pressed', String(d)); }
+try { const t = localStorage.getItem(THEME_KEY); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+themeLabel();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeLabel);
+$('theme-btn').addEventListener('click', () => { const t = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem(THEME_KEY, t); } catch (e) {} themeLabel(); });
 $('guide-close').addEventListener('click', closeGuide);
 $('guide').addEventListener('click', e => { if (e.target.id === 'guide') closeGuide(); });
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('guide').hidden) closeGuide(); });
